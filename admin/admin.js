@@ -216,7 +216,7 @@
       '<div class="kp">' +
         '<div class="card kpi"><span class="kpi-ic">' + ic('search') + '</span><span>Search Console</span><b style="font-size:1.4rem;padding-top:6px">' + (S.connected ? 'Připojeno' : 'Čeká na připojení') + '</b><small>' + (S.last_sync ? 'Data k ' + dtl(S.last_sync) : 'Napojení dokončí Denis') + '</small></div>' +
         '<div class="card kpi"><span class="kpi-ic">' + ic('check') + '</span><span>Stránky bez chyb</span><b>' + (A.summary.ok || 0) + ' / ' + (A.summary.pages || 0) + '</b><small>' + (A.summary.issues || 0) + ' doporučení k opravě</small></div>' +
-        '<div class="card kpi"><span class="kpi-ic">' + ic('doc') + '</span><span>Stránek v indexu Googlu</span><b>' + (A.summary.sitemap || 0) + '</b><small>' + nf(A.summary.words || 0) + ' slov obsahu · sitemap ' + (A.summary.robots_ok ? 'OK' : 'chyba') + '</small></div>' +
+        '<div class="card kpi"><span class="kpi-ic">' + ic('doc') + '</span><span>Stránek k indexaci</span><b>' + (A.summary.sitemap || 0) + '</b><small>' + nf(A.summary.words || 0) + ' slov obsahu · sitemap ' + (A.summary.robots_ok ? 'OK' : 'chyba') + '</small></div>' +
         '<div class="card kpi"><span class="kpi-ic">' + ic('pen') + '</span><span>Články ke schválení</span><b>' + pend.length + '</b><small>' + auto.length + ' napsáno automaticky</small></div></div><div id="sxp"></div>';
 
     // agregace GSC za období
