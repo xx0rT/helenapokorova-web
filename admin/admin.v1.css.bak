@@ -1,0 +1,29 @@
+[hidden]{display:none!important}
+:root{--bg:#ECE4D3;--card:#F6F1E6;--ink:#22261C;--mut:#6A6553;--line:rgba(34,38,28,.14);--rust:#A3492A;--moss:#2D3829;--s:'Zodiak',Georgia,serif;--a:'Supreme',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--a)}
+h1,h2,h3{font-family:var(--s);font-weight:400;margin:0}h1{font-size:2rem}h2{font-size:1.6rem;margin-bottom:18px}h3{font-size:1.2rem}
+a{color:var(--rust)}.mut{color:var(--mut)}
+input,textarea,select{font:inherit;color:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+textarea{min-height:120px;resize:vertical}label>span{display:block;font-size:.8rem;color:var(--mut);margin-bottom:4px}
+.b{border:0;border-radius:999px;background:var(--ink);color:var(--card);padding:10px 20px;font:500 .9rem var(--a);cursor:pointer}.b:hover{background:var(--rust)}
+.b.g{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.b.d{background:transparent;color:#a32a2a;box-shadow:inset 0 0 0 1px rgba(163,42,42,.3)}
+.b:disabled{opacity:.5}.lnk{background:none;border:0;color:var(--rust);cursor:pointer;padding:0;font:inherit}
+.card{background:var(--card);border-radius:20px;padding:24px}
+.lg-w{min-height:100vh;display:grid;place-items:center;padding:20px}.lg-f{width:min(400px,100%);display:grid;gap:14px}.err{color:#a32a2a;min-height:1em;margin:0}
+#app:not([hidden]){display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.sd{background:var(--moss);color:var(--card);padding:24px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{font:400 1.3rem var(--s);margin:0 8px 28px}.brand small{display:block;font:400 .75rem var(--a);opacity:.6;letter-spacing:.1em;text-transform:uppercase}
+#tabs{display:grid;gap:2px}#tabs a{color:var(--card);text-decoration:none;padding:9px 12px;border-radius:10px;cursor:pointer;opacity:.75}#tabs a:hover{opacity:1;background:rgba(255,255,255,.06)}#tabs a.on{opacity:1;background:rgba(255,255,255,.12)}
+.sd-f{margin-top:auto;display:grid;gap:8px;padding:0 12px}.sd-f a,.sd-f .lnk{color:#D08A62;text-align:left}
+main{padding:32px clamp(16px,3vw,44px);min-width:0}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:24px}.kp .card b{display:block;font:400 2rem var(--s)}.kp .card span{color:var(--mut);font-size:.85rem}
+.chart{display:flex;align-items:flex-end;gap:3px;height:160px;padding-top:10px}.chart i{flex:1;background:var(--rust);border-radius:3px 3px 0 0;min-height:2px;position:relative}.chart i:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:.75rem;padding:2px 6px;border-radius:6px;white-space:nowrap;font-style:normal}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);font-weight:500}
+.tw{overflow-x:auto}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.row h2{margin:0 auto 0 0}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;background:var(--bg)}.pill.paid{background:#d9e4c8}.pill.pending{background:#f1e2c4}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.form{display:grid;gap:14px}.form .full{grid-column:1/-1}
+.list{display:grid;gap:12px}.item{background:var(--card);border-radius:16px;padding:18px;display:grid;gap:12px}
+.ans{display:grid;grid-template-columns:1fr repeat(var(--n),70px) auto;gap:8px;align-items:end}.ans input{padding:8px}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:9}
+.chk{display:flex;gap:8px;align-items:center}.chk input{width:auto}
+@media(max-width:800px){#app:not([hidden]){grid-template-columns:1fr}.sd{position:static;height:auto}#tabs{grid-template-columns:repeat(2,1fr)}}

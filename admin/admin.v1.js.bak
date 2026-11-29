@@ -1,0 +1,209 @@
+/* Administrace – vše přes Supabase s přihlášením; přístup hlídá RLS (tabulka admins). */
+(function () {
+  var sb = supabase.createClient(HP.url, HP.key), $ = function (s, r) { return (r || document).querySelector(s); };
+  var main = $('#main');
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var kc = function (n) { return (n || 0).toLocaleString('cs-CZ') + ' Kč'; };
+  var dt = function (s) { return s ? new Date(s).toLocaleString('cs-CZ', { dateStyle: 'short', timeStyle: 'short' }) : ''; };
+  var slugify = function (s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
+  function toast(m) { var t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(function () { t.hidden = true; }, 2600); }
+  function chk(r) { if (r.error) { toast('Chyba: ' + r.error.message); throw r.error; } return r.data; }
+  function localIso(s) { if (!s) return ''; var d = new Date(s); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
+
+  // ---------- přihlášení ----------
+  async function boot() {
+    var s = (await sb.auth.getSession()).data.session;
+    if (!s) { $('#login').hidden = false; $('#app').hidden = true; return; }
+    var adm = await sb.rpc('is_admin');
+    if (!adm.data) { $('#login').hidden = false; $('.err').textContent = 'Tento účet nemá přístup do administrace.'; await sb.auth.signOut(); return; }
+    $('#login').hidden = true; $('#app').hidden = false; show(location.hash.slice(1) || 'prehled');
+  }
+  $('.lg-f').addEventListener('submit', async function (e) {
+    e.preventDefault(); var f = e.target; $('.err').textContent = '';
+    var r = await sb.auth.signInWithPassword({ email: f.email.value, password: f.password.value });
+    if (r.error) { $('.err').textContent = 'Špatný e-mail nebo heslo.'; return; } boot();
+  });
+  $('#forgot').onclick = async function () {
+    var em = $('.lg-f').email.value; if (!em) { $('.err').textContent = 'Napište nahoru svůj e-mail.'; return; }
+    await sb.auth.resetPasswordForEmail(em, { redirectTo: location.href.split('#')[0] }); $('.err').textContent = 'Pokud účet existuje, přišel Vám e-mail s odkazem.';
+  };
+  sb.auth.onAuthStateChange(async function (ev) {
+    if (ev === 'PASSWORD_RECOVERY') { var p = prompt('Zadejte nové heslo (alespoň 10 znaků):'); if (p && p.length >= 10) { await sb.auth.updateUser({ password: p }); toast('Heslo změněno'); } }
+  });
+  $('#logout').onclick = async function () { await sb.auth.signOut(); location.hash = ''; boot(); };
+  $('#tabs').addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { location.hash = a.dataset.t; } });
+  window.addEventListener('hashchange', function () { show(location.hash.slice(1) || 'prehled'); });
+  function show(t) {
+    document.querySelectorAll('#tabs a').forEach(function (a) { a.classList.toggle('on', a.dataset.t === t); });
+    main.innerHTML = '<p class="mut">Načítám…</p>'; (V[t] || V.prehled)().catch(function (e) { console.error(e); });
+  }
+
+  var V = {};
+  // ---------- přehled ----------
+  V.prehled = async function () {
+    var since = new Date(Date.now() - 30 * 864e5).toISOString();
+    var [pv, ord, sub, qz] = await Promise.all([
+      sb.from('page_views').select('created_at,path,referrer,device').gte('created_at', since).limit(50000),
+      sb.from('orders').select('total_czk,status,paid_at').eq('status', 'paid'),
+      sb.from('subscribers').select('id', { count: 'exact', head: true }).is('unsubscribed_at', null),
+      sb.from('quiz_submissions').select('id', { count: 'exact', head: true })]);
+    var views = chk(pv), paid = chk(ord), days = {}, paths = {}, refs = {}, dev = {};
+    for (var i = 29; i >= 0; i--) days[new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)] = 0;
+    views.forEach(function (v) { var d = v.created_at.slice(0, 10); if (d in days) days[d]++; paths[v.path] = (paths[v.path] || 0) + 1; if (v.referrer) refs[v.referrer] = (refs[v.referrer] || 0) + 1; dev[v.device] = (dev[v.device] || 0) + 1; });
+    var mx = Math.max.apply(null, Object.values(days).concat(1));
+    var month = paid.filter(function (o) { return o.paid_at >= since; });
+    var top = function (o) { return Object.entries(o).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8).map(function (e) { return '<tr><td>' + esc(e[0]) + '</td><td>' + e[1] + '</td></tr>'; }).join('') || '<tr><td class="mut">zatím nic</td></tr>'; };
+    main.innerHTML = '<h2>Přehled – posledních 30 dní</h2><div class="kp">' +
+      '<div class="card"><b>' + views.length + '</b><span>zobrazení stránek</span></div>' +
+      '<div class="card"><b>' + month.length + '</b><span>zaplacených objednávek</span></div>' +
+      '<div class="card"><b>' + kc(month.reduce(function (s, o) { return s + o.total_czk; }, 0)) + '</b><span>tržby</span></div>' +
+      '<div class="card"><b>' + (sub.count || 0) + '</b><span>odběratelů celkem</span></div>' +
+      '<div class="card"><b>' + (qz.count || 0) + '</b><span>vyplněných testů celkem</span></div></div>' +
+      '<div class="card"><h3>Návštěvy po dnech</h3><div class="chart">' + Object.entries(days).map(function (e) { return '<i style="height:' + (e[1] / mx * 100) + '%" data-t="' + e[0].slice(8) + '.' + e[0].slice(5, 7) + '.: ' + e[1] + '"></i>'; }).join('') + '</div></div>' +
+      '<div class="grid2" style="margin-top:14px"><div><h3 style="margin:10px 0">Nejčtenější stránky</h3><table>' + top(paths) + '</table></div>' +
+      '<div><h3 style="margin:10px 0">Odkud lidé přišli</h3><table>' + top(refs) + '</table></div>' +
+      '<div><h3 style="margin:10px 0">Zařízení</h3><table>' + top(dev) + '</table></div></div>';
+  };
+
+  // ---------- objednávky ----------
+  V.objednavky = async function () {
+    var o = chk(await sb.from('orders').select('id,created_at,paid_at,name,email,company,total_czk,status,order_items(title,qty),invoices(number,pdf_path)').order('created_at', { ascending: false }).limit(500));
+    main.innerHTML = '<div class="row"><h2>Objednávky a faktury</h2><label class="chk"><input type="checkbox" id="onlypaid" checked> jen zaplacené</label></div><div class="tw"><table><thead><tr><th>Datum</th><th>Zákazník</th><th>Položky</th><th>Částka</th><th>Stav</th><th>Faktura</th></tr></thead><tbody></tbody></table></div>';
+    function render() {
+      var only = $('#onlypaid').checked;
+      $('tbody', main).innerHTML = o.filter(function (x) { return !only || x.status === 'paid'; }).map(function (x) {
+        var inv = x.invoices && (x.invoices[0] || x.invoices);
+        return '<tr><td>' + dt(x.paid_at || x.created_at) + '</td><td>' + esc(x.company || x.name) + '<br><small class="mut">' + esc(x.email) + '</small></td><td>' + x.order_items.map(function (i) { return esc(i.title) + (i.qty > 1 ? ' ×' + i.qty : ''); }).join('<br>') + '</td><td>' + kc(x.total_czk) + '</td><td><span class="pill ' + x.status + '">' + { paid: 'zaplaceno', pending: 'nezaplaceno', cancelled: 'zrušeno', refunded: 'vráceno' }[x.status] + '</span></td><td>' + (inv && inv.number ? '<button class="lnk" data-pdf="' + esc(inv.pdf_path) + '">' + inv.number + ' (PDF)</button>' : '') + '</td></tr>';
+      }).join('') || '<tr><td colspan="6" class="mut">Zatím žádné objednávky.</td></tr>';
+    }
+    render(); $('#onlypaid').onchange = render;
+    main.onclick = async function (e) { var b = e.target.closest('[data-pdf]'); if (!b) return; var r = chk(await sb.storage.from('invoices').createSignedUrl(b.dataset.pdf, 120)); window.open(r.signedUrl, '_blank'); };
+  };
+
+  // ---------- odběratelé ----------
+  V.odberatele = async function () {
+    var s = chk(await sb.from('subscribers').select('email,name,source,consent_at,unsubscribed_at').order('consent_at', { ascending: false }));
+    var act = s.filter(function (x) { return !x.unsubscribed_at; });
+    main.innerHTML = '<div class="row"><h2>Odběratelé (' + act.length + ')</h2><button class="b" id="csv">Stáhnout CSV</button></div><div class="tw"><table><thead><tr><th>E-mail</th><th>Zdroj</th><th>Přihlášen</th><th>Stav</th></tr></thead><tbody>' +
+      (s.map(function (x) { return '<tr><td>' + esc(x.email) + '</td><td>' + ({ test: 'online test', web: 'web', eshop: 'obchod' }[x.source] || esc(x.source)) + '</td><td>' + dt(x.consent_at) + '</td><td>' + (x.unsubscribed_at ? '<span class="mut">odhlášen</span>' : 'aktivní') + '</td></tr>'; }).join('') || '<tr><td colspan="4" class="mut">Zatím nikdo.</td></tr>') + '</tbody></table></div>';
+    $('#csv').onclick = function () {
+      var csv = 'email;zdroj;prihlasen\n' + act.map(function (x) { return [x.email, x.source, x.consent_at.slice(0, 10)].join(';'); }).join('\n');
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'odberatele.csv'; a.click();
+    };
+  };
+
+  // ---------- online test ----------
+  V.test = async function () {
+    var [ty, qs, sm] = await Promise.all([sb.from('quiz_types').select('*').order('code'), sb.from('quiz_questions').select('*,quiz_answers(*)').order('sort'),
+      sb.from('quiz_submissions').select('result_code')]);
+    var types = chk(ty), Q = chk(qs), subs = chk(sm), cnt = {};
+    subs.forEach(function (x) { cnt[x.result_code] = (cnt[x.result_code] || 0) + 1; });
+    var codes = types.map(function (t) { return t.code; });
+    main.innerHTML = '<h2>Online test</h2><p class="mut">Každá odpověď dává body typům. Vyhraje typ s nejvíc body a jeho výsledek přijde na e-mail. Výsledky: ' + (types.map(function (t) { return esc(t.name_cs) + ' ' + (cnt[t.code] || 0) + '×'; }).join(', ')) + '.</p>' +
+      '<h3 style="margin:24px 0 12px">Typy a texty výsledků</h3><div class="list">' + types.map(function (t) {
+        return '<form class="item form" data-type="' + esc(t.code) + '"><div class="grid2"><label><span>Název (' + esc(t.code) + ')</span><input name="name_cs" value="' + esc(t.name_cs) + '"></label><label><span>Odkaz na konci výsledku (např. e-kniha)</span><input name="cta_url" value="' + esc(t.cta_url || '') + '" placeholder="https://…/obchod.html"></label></div>' +
+          '<label><span>Text výsledku (jde do e-mailu; odstavce oddělte prázdným řádkem)</span><textarea name="result_cs">' + esc((t.result_cs || '').replace(/<\/p>\s*<p>/g, '\n\n').replace(/<\/?p>/g, '')) + '</textarea></label><div><button class="b">Uložit typ</button></div></form>';
+      }).join('') + '</div><div class="row" style="margin-top:32px"><h3>Otázky</h3><button class="b" id="addq">+ Přidat otázku</button></div><div class="list" id="qs"></div>';
+    $('#qs').innerHTML = Q.map(function (q) {
+      q.quiz_answers.sort(function (a, b) { return a.sort - b.sort; });
+      return '<form class="item" data-q="' + q.id + '"><div class="row" style="margin:0"><input name="text_cs" value="' + esc(q.text_cs) + '" style="flex:1"><input name="sort" type="number" value="' + q.sort + '" style="width:80px" title="Pořadí"></div>' +
+        '<div class="ans" style="--n:' + codes.length + '"><span class="mut">Odpověď</span>' + codes.map(function (c) { return '<span class="mut">' + esc(c) + '</span>'; }).join('') + '<span></span>' +
+        q.quiz_answers.map(function (a) { return '<input data-a="' + a.id + '" name="t" value="' + esc(a.text_cs) + '">' + codes.map(function (c) { return '<input type="number" data-a="' + a.id + '" data-c="' + c + '" value="' + ((a.scores || {})[c] || 0) + '">'; }).join('') + '<button type="button" class="lnk" data-dela="' + a.id + '">smazat</button>'; }).join('') +
+        '</div><div class="row" style="margin:0"><button class="b">Uložit otázku</button><button type="button" class="b g" data-adda="' + q.id + '">+ odpověď</button><button type="button" class="b d" data-delq="' + q.id + '">Smazat otázku</button></div></form>';
+    }).join('') || '<p class="mut">Zatím žádné otázky.</p>';
+    main.onsubmit = async function (e) {
+      e.preventDefault(); var f = e.target;
+      if (f.dataset.type) {
+        var html = f.result_cs.value.split(/\n\s*\n/).map(function (p) { return '<p>' + esc(p.trim()).replace(/\n/g, '<br>') + '</p>'; }).join('');
+        chk(await sb.from('quiz_types').update({ name_cs: f.name_cs.value, cta_url: f.cta_url.value || null, result_cs: html }).eq('code', f.dataset.type)); toast('Uloženo');
+      } else if (f.dataset.q) {
+        chk(await sb.from('quiz_questions').update({ text_cs: f.text_cs.value, sort: +f.sort.value }).eq('id', f.dataset.q));
+        var ups = {}; f.querySelectorAll('[data-a]').forEach(function (i) { var u = ups[i.dataset.a] = ups[i.dataset.a] || { scores: {} }; if (i.dataset.c) u.scores[i.dataset.c] = +i.value || 0; else u.text_cs = i.value; });
+        for (var id in ups) chk(await sb.from('quiz_answers').update(ups[id]).eq('id', id)); toast('Otázka uložena');
+      }
+    };
+    main.onclick = async function (e) {
+      var t = e.target;
+      if (t.id === 'addq') { chk(await sb.from('quiz_questions').insert({ text_cs: 'Nová otázka', sort: Q.length + 1 })); V.test(); }
+      if (t.dataset.adda) { chk(await sb.from('quiz_answers').insert({ question_id: t.dataset.adda, text_cs: 'Nová odpověď', sort: 99, scores: {} })); V.test(); }
+      if (t.dataset.dela && confirm('Smazat odpověď?')) { chk(await sb.from('quiz_answers').delete().eq('id', t.dataset.dela)); V.test(); }
+      if (t.dataset.delq && confirm('Smazat celou otázku?')) { chk(await sb.from('quiz_questions').delete().eq('id', t.dataset.delq)); V.test(); }
+    };
+  };
+
+  // ---------- obecný editor (produkty, blog, termíny) ----------
+  function editor(o) {
+    return async function () {
+      var rows = chk(await sb.from(o.table).select('*').order(o.order, { ascending: o.asc }));
+      main.innerHTML = '<div class="row"><h2>' + o.title + '</h2><button class="b" id="add">+ ' + o.addLabel + '</button></div><div class="list">' + (rows.map(form).join('') || '<p class="mut">Zatím nic.</p>') + '</div>';
+      function form(r) {
+        return '<form class="item form" data-id="' + (r.id || '') + '"><div class="grid2">' + o.fields.map(function (f) {
+          var v = r[f.k] == null ? '' : r[f.k], w = f.full ? ' class="full"' : '';
+          if (f.t === 'textarea') return '<label' + w + ' class="full"><span>' + f.l + '</span><textarea name="' + f.k + '" style="min-height:' + (f.h || 120) + 'px">' + esc(v) + '</textarea></label>';
+          if (f.t === 'bool') return '<label class="chk"><input type="checkbox" name="' + f.k + '"' + (v ? ' checked' : '') + '> ' + f.l + '</label>';
+          if (f.t === 'select') return '<label><span>' + f.l + '</span><select name="' + f.k + '">' + f.o.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === v ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>';
+          if (f.t === 'file') return '<label><span>' + f.l + (v ? ' – <small>' + esc(v) + '</small>' : '') + '</span><input type="file" name="' + f.k + '" data-bucket="' + f.b + '" accept="' + (f.acc || '') + '"></label>';
+          if (f.t === 'datetime') return '<label><span>' + f.l + '</span><input type="datetime-local" name="' + f.k + '" value="' + localIso(v) + '"></label>';
+          return '<label' + w + '><span>' + f.l + '</span><input name="' + f.k + '" type="' + (f.t || 'text') + '" value="' + esc(v) + '"' + (f.ph ? ' placeholder="' + f.ph + '"' : '') + '></label>';
+        }).join('') + '</div><div class="row" style="margin:0"><button class="b">Uložit</button>' + (r.id ? '<button type="button" class="b d" data-del="' + r.id + '">Smazat</button>' : '') + '</div></form>';
+      }
+      $('#add').onclick = function () { var l = $('.list', main); if ($('p.mut', l)) l.innerHTML = ''; l.insertAdjacentHTML('afterbegin', form(o.blank())); };
+      main.onclick = async function (e) { var id = e.target.dataset.del; if (id && confirm('Opravdu smazat?')) { chk(await sb.from(o.table).delete().eq('id', id)); toast('Smazáno'); V[o.view](); } };
+      main.onsubmit = async function (e) {
+        e.preventDefault(); var f = e.target, rec = {}, btn = $('.b', f); btn.disabled = true;
+        try {
+          for (var fd of o.fields) {
+            var el = f.elements[fd.k];
+            if (fd.t === 'file') {
+              var file = el.files[0]; if (!file) continue;
+              var path = fd.dir + '/' + Date.now() + '-' + slugify(file.name.replace(/\.[^.]+$/, '')) + '.' + file.name.split('.').pop().toLowerCase();
+              chk(await sb.storage.from(fd.b).upload(path, file, { contentType: file.type })); rec[fd.k] = path;
+            } else if (fd.t === 'bool') rec[fd.k] = el.checked;
+            else if (fd.t === 'number') rec[fd.k] = el.value === '' ? null : +el.value;
+            else if (fd.t === 'datetime') rec[fd.k] = el.value ? new Date(el.value).toISOString() : null;
+            else rec[fd.k] = el.value.trim() || null;
+          }
+          if (o.fix) o.fix(rec);
+          var id = f.dataset.id;
+          chk(id ? await sb.from(o.table).update(rec).eq('id', id) : await sb.from(o.table).insert(rec));
+          toast('Uloženo'); V[o.view]();
+        } catch (err) { btn.disabled = false; }
+      };
+    };
+  }
+  V.produkty = editor({ view: 'produkty', table: 'products', title: 'Produkty v obchodě', addLabel: 'Nový produkt', order: 'sort', asc: true,
+    blank: function () { return { kind: 'ebook', active: true, sort: 0 }; },
+    fields: [{ k: 'title_cs', l: 'Název' }, { k: 'price_czk', l: 'Cena (Kč)', t: 'number' }, { k: 'kind', l: 'Druh', t: 'select', o: [['ebook', 'E-kniha'], ['course', 'Online kurz'], ['consultation', 'Konzultace'], ['other', 'Jiné']] },
+      { k: 'slug', l: 'Adresa (vyplní se sama)', ph: 'somatopsychologie-koni' }, { k: 'description_cs', l: 'Popis', t: 'textarea', h: 90 },
+      { k: 'file_path', l: 'Soubor ke stažení (PDF/EPUB)', t: 'file', b: 'downloads', dir: 'ebooks', acc: '.pdf,.epub,.zip' }, { k: 'cover_path', l: 'Obálka / obrázek', t: 'file', b: 'media', dir: 'covers', acc: 'image/*' },
+      { k: 'sort', l: 'Pořadí', t: 'number' }, { k: 'active', l: 'Zobrazit v obchodě', t: 'bool' }],
+    fix: function (r) { if (!r.slug) r.slug = slugify(r.title_cs || 'produkt'); if (r.price_czk == null) r.price_czk = 0; if (r.sort == null) r.sort = 0; } });
+  V.blog = editor({ view: 'blog', table: 'posts', title: 'Blog', addLabel: 'Nový článek', order: 'created_at', asc: false,
+    blank: function () { return { lang: 'cs' }; },
+    fields: [{ k: 'title', l: 'Nadpis', full: true }, { k: 'excerpt', l: 'Krátký popis do přehledu', full: true },
+      { k: 'body', l: 'Text článku (odstavce oddělte prázdným řádkem, **tučně**, [odkaz](https://…))', t: 'textarea', h: 280 },
+      { k: 'cover_path', l: 'Úvodní fotka', t: 'file', b: 'media', dir: 'blog', acc: 'image/*' }, { k: 'published_at', l: 'Zveřejnit od (prázdné = koncept)', t: 'datetime' }, { k: 'slug', l: 'Adresa (vyplní se sama)' }],
+    fix: function (r) { if (!r.slug) r.slug = slugify(r.title || 'clanek'); r.lang = 'cs'; } });
+  V.terminy = editor({ view: 'terminy', table: 'events', title: 'Termíny seminářů', addLabel: 'Nový termín', order: 'starts_at', asc: true,
+    blank: function () { return { lang: 'cs', published: true }; },
+    fields: [{ k: 'title', l: 'Název semináře', full: true }, { k: 'starts_at', l: 'Začátek', t: 'datetime' }, { k: 'ends_at', l: 'Konec (nepovinné)', t: 'datetime' },
+      { k: 'place', l: 'Místo' }, { k: 'price_czk', l: 'Cena (Kč)', t: 'number' }, { k: 'signup_url', l: 'Odkaz na přihlášku (prázdné = kontakt)' },
+      { k: 'description', l: 'Poznámka', t: 'textarea', h: 80 }, { k: 'published', l: 'Zobrazit na webu', t: 'bool' }],
+    fix: function (r) { r.lang = 'cs'; } });
+
+  // ---------- nastavení ----------
+  V.nastaveni = async function () {
+    var st = chk(await sb.from('settings').select('*')), g = function (k) { var x = st.find(function (s) { return s.key === k; }); return x ? x.value : null; };
+    var sup = g('invoice_supplier') || {};
+    main.innerHTML = '<h2>Nastavení</h2><form class="card form" id="set"><h3>Údaje na fakturách z obchodu</h3><div class="grid2">' +
+      [['name', 'Jméno'], ['street', 'Ulice'], ['city', 'Obec'], ['zip', 'PSČ'], ['ico', 'IČO'], ['dic', 'DIČ (jen plátce DPH)'], ['bank', 'Číslo účtu'], ['iban', 'IBAN'], ['note', 'Poznámka na faktuře']].map(function (f) {
+        return '<label><span>' + f[1] + '</span><input name="' + f[0] + '" value="' + esc(sup[f[0]] || '') + '"></label>'; }).join('') +
+      '</div><h3>Kopie objednávek chodí na</h3><input name="owner_email" type="email" value="' + esc(g('owner_email') || '') + '"><div><button class="b">Uložit</button></div></form>';
+    $('#set').onsubmit = async function (e) {
+      e.preventDefault(); var f = e.target, v = {};
+      ['name', 'street', 'city', 'zip', 'ico', 'dic', 'bank', 'iban', 'note'].forEach(function (k) { if (f[k].value.trim()) v[k] = f[k].value.trim(); });
+      chk(await sb.from('settings').upsert([{ key: 'invoice_supplier', value: v }, { key: 'owner_email', value: f.owner_email.value.trim() }])); toast('Uloženo');
+    };
+  };
+  boot();
+})();

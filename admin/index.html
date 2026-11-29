@@ -1,0 +1,19 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Administrace – Helena Pokorová</title>
+<link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="../blocks.css"><link rel="stylesheet" href="editor.css"></head><body>
+<div id="login" class="lg-w" hidden><form class="lg-f"><div class="lg-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22"/><path d="M14 30c4-9 8-13 10-13s6 4 10 13"/></svg></div>
+<h1>Administrace</h1><p class="mut">MVDr. Helena Pokorová</p>
+<label class="fl"><span>E-mail</span><input name="email" type="email" required autocomplete="username"></label>
+<label class="fl"><span>Heslo</span><input name="password" type="password" required autocomplete="current-password"></label>
+<button class="b b-lg" type="submit">Přihlásit se</button><p class="err" aria-live="polite"></p>
+<button class="lnk" type="button" id="forgot">Zapomenuté heslo</button></form></div>
+<div id="app" hidden>
+<aside class="sd"><a class="brand" href="#prehled"><b>Helena Pokorová</b><small>administrace webu</small></a>
+<nav id="tabs"><span class="tab-ind" aria-hidden="true"></span></nav>
+<div class="sd-f"><a href="../index.html" target="_blank" class="sd-l"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Zobrazit web</a>
+<button class="sd-l" id="logout" type="button"><svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11"/></svg>Odhlásit</button></div></aside>
+<button class="mb" id="mb" type="button" aria-label="Menu"><i></i><i></i></button>
+<main id="main"></main></div>
+<div class="dr" id="drawer" hidden><div class="dr-bg"></div><section class="dr-p" role="dialog" aria-modal="true"><header class="dr-h"><h2 id="drt"></h2><button class="ic-b" data-x type="button" aria-label="Zavřít"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="dr-b" id="drb"></div></section></div>
+<div class="toast" id="toast" hidden></div>
+<script src="../config.js"></script><script src="supabase.js"></script><script src="../js/gsap.min.js"></script><script src="../js/Flip.min.js"></script><script src="../blocks.js"></script><script src="editor.js"></script><script src="quiz.js"></script><script src="admin.js"></script></body></html>
