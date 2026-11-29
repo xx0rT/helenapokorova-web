@@ -182,3 +182,9 @@ td{padding:14px 18px;border-bottom:1px solid var(--line2);vertical-align:middle}
 .opv p{margin:0 0 10px;font-size:.9rem;line-height:1.55}
 .oadv{border:1px solid var(--line2);border-radius:14px;padding:12px 14px}.oadv summary{cursor:pointer;font-size:.88rem;color:var(--ink2)}.oadv[open] summary{margin-bottom:12px}
 @media(max-width:900px){.os4{grid-template-columns:1fr 1fr}.os4-a{display:none}.oh{flex-direction:column;align-items:flex-start}.or{flex-wrap:wrap}.or-a{width:100%}}
+
+/* SEO */
+.note{margin-bottom:14px}.note h3{font-size:1.15rem;margin-bottom:8px}.note p{margin:6px 0;line-height:1.6}.note ul{margin:8px 0 8px 20px;line-height:1.7}.chk{display:flex;flex-wrap:wrap;gap:8px}
+.sm{font-size:.8rem;margin-top:8px}.tbl td.r,.tbl th.r{text-align:right;white-space:nowrap}.tbl tr.clk{cursor:pointer}.tbl tr.clk:hover td{background:var(--bg)}
+.dl{font-size:.72rem;font-weight:600;margin-left:4px}.dl.up{color:#56653F}.dl.dn{color:#B33A2A}.dl.new{color:var(--amber)}
+.kpi b .dl{font-family:inherit}.tbl td .chip+.chip{margin-top:4px}

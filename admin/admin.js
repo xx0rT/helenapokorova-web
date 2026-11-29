@@ -70,7 +70,7 @@
 
   // ---------- navigace ----------
   var TABS = [['prehled', 'Přehled', 'home'], ['objednavky', 'Objednávky', 'cart'], ['odberatele', 'Odběratelé', 'users'], ['test', 'Online testy', 'quiz'],
-    ['produkty', 'Produkty', 'box'], ['blog', 'Blog', 'pen'], ['newsletter', 'Newsletter', 'doc'], ['osloveni', 'Oslovení klubů', 'users'], ['terminy', 'Semináře', 'cal'], ['nastaveni', 'Nastavení', 'cog']];
+    ['produkty', 'Produkty', 'box'], ['blog', 'Blog', 'pen'], ['seo', 'SEO', 'search'], ['newsletter', 'Newsletter', 'doc'], ['osloveni', 'Oslovení klubů', 'users'], ['terminy', 'Semináře', 'cal'], ['nastaveni', 'Nastavení', 'cog']];
   function buildNav() {
     if ($('.tab')) return;
     $('#tabs').insertAdjacentHTML('beforeend', TABS.map(function (t) { return '<a class="tab" href="#' + t[0] + '" data-t="' + t[0] + '">' + ic(t[2]) + '<span>' + t[1] + '</span></a>'; }).join(''));
@@ -119,7 +119,7 @@
 
   // ---------- čísla a grafy ----------
   function countUp(el, to, fmt) { var o = { v: 0 }; gsap.to(o, { v: to, duration: 1.4, ease: 'power3.out', onUpdate: function () { el.textContent = fmt ? fmt(o.v) : Math.round(o.v).toLocaleString('cs-CZ'); } }); }
-  function lineChart(box, pts) {   // pts: [{label, v}]
+  function lineChart(box, pts, unit) {   // pts: [{label, v}]
     var W = box.clientWidth || 700, H = 260, pl = 34, pr = 10, pt = 14, pb = 28, n = pts.length;
     var max = Math.max(4, Math.max.apply(null, pts.map(function (p) { return p.v; })));
     var step = Math.pow(10, Math.floor(Math.log10(max))); max = Math.ceil(max / step) * step;
@@ -140,7 +140,7 @@
     svg.addEventListener('mousemove', function (e) {
       var r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, i = Math.max(0, Math.min(n - 1, Math.round((x - pl) / ((W - pl - pr) / (n - 1)))));
       gsap.to(hv, { attr: { x1: P[i][0], x2: P[i][0] }, opacity: .35, duration: .25 }); gsap.to(dot, { attr: { cx: P[i][0], cy: P[i][1] }, opacity: 1, duration: .25 });
-      tip.innerHTML = '<b>' + pts[i].v + '</b>' + pts[i].label + ' · zobrazení'; gsap.to(tip, { left: P[i][0] / W * r.width, top: P[i][1] / H * r.height, opacity: 1, duration: .25 });
+      tip.innerHTML = '<b>' + pts[i].v + '</b>' + pts[i].label + ' · ' + (unit || 'zobrazení'); gsap.to(tip, { left: P[i][0] / W * r.width, top: P[i][1] / H * r.height, opacity: 1, duration: .25 });
     });
     svg.addEventListener('mouseleave', function () { gsap.to([hv, tip], { opacity: 0, duration: .25 }); gsap.to(dot, { opacity: 0, duration: .2 }); });
   }
@@ -195,6 +195,144 @@
     var names = { '/': 'Úvod', '/index.html': 'Úvod' };
     bars($('#tp'), top('path', function (p) { return names[p] || p.replace(/^\/|\.html$/g, '').replace(/-/g, ' ') || 'Úvod'; }));
     bars($('#rf'), top('referrer', function (r) { return r.replace(/^www\./, ''); }));
+  };
+
+  // ---------- SEO ----------
+  V.seo = async function () {
+    var R = await Promise.all([sb.from('seo_meta').select('key,value,updated_at'),
+      sb.from('seo_gsc').select('day,dim,key,clicks,impressions,position').gte('day', new Date(Date.now() - 200 * 864e5).toISOString().slice(0, 10)).limit(100000),
+      sb.from('page_views').select('created_at,path,referrer,device').gte('created_at', new Date(Date.now() - 90 * 864e5).toISOString()).limit(100000),
+      sb.from('posts').select('slug,title,published_at,created_at,updated_at,seo').order('created_at', { ascending: false })]);
+    var M = {}; chk(R[0]).forEach(function (m) { M[m.key] = m.value; M[m.key + '_at'] = m.updated_at; });
+    var G = chk(R[1]), PV = chk(R[2]), P = chk(R[3]);
+    var A = M.audit || { summary: {}, pages: [] }, S = M.gsc_status || {}, IX = M.gsc_index || { pages: [] };
+    var nf = function (n) { return Math.round(n).toLocaleString('cs-CZ'); }, pc = function (n) { return (n * 100).toLocaleString('cs-CZ', { maximumFractionDigits: 1 }) + ' %'; };
+    var pos = function (n) { return n ? n.toLocaleString('cs-CZ', { maximumFractionDigits: 1 }) : '–'; };
+    var nice = function (p) { return p === '/' || p === '/index.html' ? 'Úvod' : String(p).replace(/^\/|\.html$/g, '').replace(/-/g, ' '); };
+    var pend = P.filter(function (p) { return (p.seo || {}).review === 'pending'; }), auto = P.filter(function (p) { return (p.seo || {}).auto; });
+    var SE = /google|seznam|bing|duckduckgo|yahoo|ecosia|yandex|brave|qwant|startpage/i;
+    main.innerHTML = head('SEO', 'Jak Vás lidé nacházejí ve vyhledávání a v jaké kondici je web',
+        '<div class="seg" id="sx"><span class="seg-i"></span><button data-v="g" class="on">Google</button><button data-v="v">Návštěvy</button><button data-v="a">Technický audit</button><button data-v="i">Indexace</button><button data-v="c">Články</button></div>') +
+      '<div class="kp">' +
+        '<div class="card kpi"><span class="kpi-ic">' + ic('search') + '</span><span>Search Console</span><b style="font-size:1.4rem;padding-top:6px">' + (S.connected ? 'Připojeno' : 'Čeká na připojení') + '</b><small>' + (S.last_sync ? 'Data k ' + dtl(S.last_sync) : 'Napojení dokončí Denis') + '</small></div>' +
+        '<div class="card kpi"><span class="kpi-ic">' + ic('check') + '</span><span>Stránky bez chyb</span><b>' + (A.summary.ok || 0) + ' / ' + (A.summary.pages || 0) + '</b><small>' + (A.summary.issues || 0) + ' doporučení k opravě</small></div>' +
+        '<div class="card kpi"><span class="kpi-ic">' + ic('doc') + '</span><span>Stránek v indexu Googlu</span><b>' + (A.summary.sitemap || 0) + '</b><small>' + nf(A.summary.words || 0) + ' slov obsahu · sitemap ' + (A.summary.robots_ok ? 'OK' : 'chyba') + '</small></div>' +
+        '<div class="card kpi"><span class="kpi-ic">' + ic('pen') + '</span><span>Články ke schválení</span><b>' + pend.length + '</b><small>' + auto.length + ' napsáno automaticky</small></div></div><div id="sxp"></div>';
+
+    // agregace GSC za období
+    function period(days, offset) { var to = Date.now() - (offset || 0) * days * 864e5, fr = to - days * 864e5; return function (d) { var t = new Date(d + 'T12:00:00').getTime(); return t > fr && t <= to; }; }
+    function agg(dim, inP) {
+      var o = {}; G.forEach(function (r) { if (r.dim !== dim || !inP(r.day)) return; var x = o[r.key] || (o[r.key] = { k: r.key, c: 0, i: 0, pw: 0 }); x.c += r.clicks; x.i += r.impressions; x.pw += r.position * r.impressions; });
+      return Object.values(o).map(function (x) { x.ctr = x.i ? x.c / x.i : 0; x.p = x.i ? x.pw / x.i : 0; return x; });
+    }
+    function tbl(rows, cols, empt) {
+      return '<div class="tbl"><table><thead><tr>' + cols.map(function (c) { return '<th' + (c[2] ? ' class="r"' : '') + '>' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        (rows.length ? rows.map(function (r) { return '<tr' + (r._q ? ' data-q="' + esc(r._q) + '" class="clk"' : '') + '>' + cols.map(function (c) { return '<td' + (c[2] ? ' class="r"' : '') + '>' + c[1](r) + '</td>'; }).join('') + '</tr>'; }).join('')
+          : '<tr><td colspan="' + cols.length + '">' + empty('eye', empt || 'Zatím žádná data') + '</td></tr>') + '</tbody></table></div>';
+    }
+    var delta = function (now, prev, inv) { if (!prev) return ''; var d = now - prev; if (Math.abs(d) < (inv ? .05 : .5)) return ''; var good = inv ? d < 0 : d > 0;
+      return ' <small class="dl ' + (good ? 'up' : 'dn') + '">' + (d > 0 ? '+' : '') + (inv ? d.toLocaleString('cs-CZ', { maximumFractionDigits: 1 }) : nf(d)) + '</small>'; };
+
+    var panels = {};
+    panels.g = function (box) {
+      if (!G.length) {
+        box.innerHTML = '<div class="card note"><h3>Data z Google Search Console tu budou brzy</h3><p>Jakmile web propojíme se službou Google Search Console, uvidíte tady každý den aktualizované:</p><ul>' +
+          '<li><b>kolikrát se web zobrazil</b> ve výsledcích Googlu a kolikrát na něj lidé klikli,</li><li><b>na jaké dotazy</b> Vás lidé našli (např. „chiropraxe koní Beroun“) a na jaké pozici,</li>' +
+          '<li><b>které stránky</b> přivádějí nejvíc lidí, z jakých zařízení a zemí,</li><li><b>příležitosti</b> – dotazy, kde jste těsně pod první stránkou a stačí málo, aby se web posunul nahoru,</li><li><b>stav indexace</b> každé stránky (jestli ji Google zná a kdy ji naposledy navštívil).</li></ul>' +
+          '<p class="mut">' + (S.connected ? 'Služba je připojená, Google data zpracovává (první čísla se obvykle objeví do 2–3 dnů).' : 'Propojení teď nastavuje Denis.') + '</p></div>';
+        return;
+      }
+      box.innerHTML = '<div class="toolbar"><div class="seg" id="gr"><span class="seg-i"></span><button data-v="7">7 dní</button><button data-v="28" class="on">28 dní</button><button data-v="90">3 měsíce</button></div><span class="mut" style="margin-left:auto">Zdroj: Google Search Console' + (S.last_sync ? ' · aktualizováno ' + dtl(S.last_sync) : '') + '</span></div><div id="gb"></div>';
+      function draw(days) {
+        var cur = period(days, 0), prv = period(days, 1), t = agg('total', cur)[0] || { c: 0, i: 0, ctr: 0, p: 0 }, tp = agg('total', prv)[0] || {};
+        var q = agg('query', cur), qp = {}; agg('query', prv).forEach(function (x) { qp[x.k] = x; });
+        var pg = agg('page', cur), dev = agg('device', cur), ctry = agg('country', cur);
+        var opp = q.filter(function (x) { return x.i >= 5 && x.p >= 4 && x.p <= 20; }).sort(function (a, b) { return b.i - a.i; }).slice(0, 15);
+        $('#gb').innerHTML = '<div class="kp">' + [['Kliknutí', nf(t.c) + delta(t.c, tp.c)], ['Zobrazení ve výsledcích', nf(t.i) + delta(t.i, tp.i)], ['Míra prokliku (CTR)', pc(t.ctr)], ['Průměrná pozice', pos(t.p) + delta(t.p, tp.p, true)]].map(function (k) {
+            return '<div class="card kpi"><span>' + k[0] + '</span><b>' + k[1] + '</b><small>oproti předchozím ' + days + ' dnům</small></div>'; }).join('') + '</div>' +
+          '<div class="dash"><div class="card"><div class="card-h"><h3>Vývoj ve vyhledávání</h3><div class="seg" id="gm"><span class="seg-i"></span><button data-v="c" class="on">Kliknutí</button><button data-v="i">Zobrazení</button><button data-v="p">Pozice</button></div></div><div class="ch" id="gch"></div></div>' +
+          '<div class="card"><div class="card-h"><h3>Zařízení</h3></div><div id="gdn"></div></div></div>' +
+          '<div class="card"><div class="card-h"><h3>Dotazy, na které Vás lidé našli</h3><label class="search" style="max-width:260px">' + ic('search') + '<input type="search" id="gq" placeholder="Hledat dotaz"></label></div><div id="gqt"></div><p class="mut sm">Klikněte na dotaz pro detail – na které stránky vede a jak se vyvíjel.</p></div>' +
+          '<div class="dash" style="grid-template-columns:1fr 1fr"><div class="card"><div class="card-h"><h3>Příležitosti</h3></div><p class="mut sm">Dotazy na 4.–20. pozici s dostatkem zobrazení. Vylepšením textu nebo novým článkem se dají dostat na první stránku.</p><div id="gop"></div></div>' +
+          '<div class="card"><div class="card-h"><h3>Země</h3></div><div id="gco"></div></div></div>' +
+          '<div class="card"><div class="card-h"><h3>Stránky ve vyhledávání</h3></div><div id="gpt"></div></div>';
+        function chart(m) {
+          var o = {}, arr = []; for (var i = days - 1; i >= 0; i--) { var d = new Date(Date.now() - (i + 2) * 864e5), k = d.toISOString().slice(0, 10); o[k] = arr.length; arr.push({ label: d.getDate() + '. ' + (d.getMonth() + 1) + '.', v: 0 }); }
+          G.forEach(function (r) { if (r.dim === 'total' && r.day in o) arr[o[r.day]].v = m === 'c' ? r.clicks : m === 'i' ? r.impressions : Math.round(r.position * 10) / 10; });
+          lineChart($('#gch'), arr, m === 'c' ? 'kliknutí' : m === 'i' ? 'zobrazení' : 'průměrná pozice');
+        }
+        chart('c'); segInit($('#gm'), chart);
+        donut($('#gdn'), [{ l: 'Mobil', v: (dev.find(function (x) { return x.k === 'MOBILE'; }) || {}).c || 0, c: '#A3492A' }, { l: 'Počítač', v: (dev.find(function (x) { return x.k === 'DESKTOP'; }) || {}).c || 0, c: '#2D3829' },
+          { l: 'Tablet', v: (dev.find(function (x) { return x.k === 'TABLET'; }) || {}).c || 0, c: '#C4892F' }], 'kliknutí');
+        var CN = { cze: 'Česko', svk: 'Slovensko', deu: 'Německo', aut: 'Rakousko', pol: 'Polsko', gbr: 'Velká Británie', usa: 'USA' };
+        bars($('#gco'), ctry.sort(function (a, b) { return b.i - a.i; }).slice(0, 7).map(function (x) { return [CN[x.k] || x.k.toUpperCase(), x.i]; }));
+        var qcols = [['Dotaz', function (r) { return '<b>' + esc(r.k) + '</b>'; }], ['Kliknutí', function (r) { return nf(r.c); }, 1], ['Zobrazení', function (r) { return nf(r.i); }, 1],
+          ['CTR', function (r) { return pc(r.ctr); }, 1], ['Pozice', function (r) { return pos(r.p) + (qp[r.k] ? delta(r.p, qp[r.k].p, true) : ' <small class="dl new">nový</small>'); }, 1]];
+        function qt() { var f = ($('#gq').value || '').toLowerCase(); $('#gqt').innerHTML = tbl(q.filter(function (x) { return !f || x.k.indexOf(f) > -1; }).sort(function (a, b) { return b.c - a.c || b.i - a.i; }).slice(0, 60).map(function (x) { x._q = x.k; return x; }), qcols); }
+        qt(); $('#gq').oninput = qt;
+        $('#gop').innerHTML = tbl(opp.map(function (x) { x._q = x.k; return x; }), [['Dotaz', function (r) { return '<b>' + esc(r.k) + '</b>'; }], ['Zobrazení', function (r) { return nf(r.i); }, 1], ['Pozice', function (r) { return pos(r.p); }, 1]], 'Zatím žádné příležitosti');
+        $('#gpt').innerHTML = tbl(pg.sort(function (a, b) { return b.c - a.c || b.i - a.i; }).slice(0, 40), [['Stránka', function (r) { return '<b>' + esc(nice(r.k)) + '</b><small>' + esc(r.k) + '</small>'; }],
+          ['Kliknutí', function (r) { return nf(r.c); }, 1], ['Zobrazení', function (r) { return nf(r.i); }, 1], ['CTR', function (r) { return pc(r.ctr); }, 1], ['Pozice', function (r) { return pos(r.p); }, 1]]);
+        box.onclick = function (e) {
+          var tr = e.target.closest('tr[data-q]'); if (!tr) return; var qq = tr.dataset.q;
+          var pages = agg('query_page', cur).filter(function (x) { return x.k.split('\t')[0] === qq; }).map(function (x) { x.k = x.k.split('\t')[1]; return x; }).sort(function (a, b) { return b.i - a.i; });
+          var days2 = G.filter(function (r) { return r.dim === 'query' && r.key === qq && cur(r.day); }).sort(function (a, b) { return a.day < b.day ? -1 : 1; });
+          openDrawer('„' + qq + '“', '<div class="ch" id="qch" style="height:200px"></div>' + tbl(pages, [['Stránka', function (r) { return esc(nice(r.k)); }], ['Kliknutí', function (r) { return nf(r.c); }, 1], ['Zobrazení', function (r) { return nf(r.i); }, 1], ['Pozice', function (r) { return pos(r.p); }, 1]]), function (b) {
+            if (days2.length > 1) lineChart($('#qch', b), days2.map(function (r) { var d = new Date(r.day); return { label: d.getDate() + '. ' + (d.getMonth() + 1) + '.', v: Math.round(r.position * 10) / 10 }; }), 'pozice'); else $('#qch', b).remove();
+          });
+        };
+      }
+      draw(28); segInit($('#gr'), function (v) { draw(+v); });
+    };
+    panels.v = function (box) {
+      var d30 = Date.now() - 30 * 864e5, v30 = PV.filter(function (v) { return new Date(v.created_at) >= d30; }), s30 = v30.filter(function (v) { return SE.test(v.referrer || ''); });
+      var eng = {}; s30.forEach(function (v) { var e = (v.referrer.match(SE) || ['?'])[0].toLowerCase(); e = e[0].toUpperCase() + e.slice(1); eng[e] = (eng[e] || 0) + 1; });
+      var land = {}; s30.forEach(function (v) { land[v.path] = (land[v.path] || 0) + 1; });
+      var ref = {}; v30.forEach(function (v) { var r = v.referrer ? v.referrer.replace(/^www\./, '') : '(přímo / záložka)'; if (/helenapokorova|surge\.sh/.test(r)) return; ref[r] = (ref[r] || 0) + 1; });
+      box.innerHTML = '<div class="kp">' + [['Návštěvy z vyhledávačů', nf(s30.length)], ['Podíl na všech návštěvách', v30.length ? pc(s30.length / v30.length) : '–'], ['Z Googlu', nf(eng.Google || 0)], ['Ze Seznamu', nf(eng.Seznam || 0)]].map(function (k) {
+          return '<div class="card kpi"><span>' + k[0] + '</span><b>' + k[1] + '</b><small>posledních 30 dní · vlastní měření bez cookies</small></div>'; }).join('') + '</div>' +
+        '<div class="dash"><div class="card"><div class="card-h"><h3>Návštěvy z vyhledávačů po dnech</h3></div><div class="ch" id="vch"></div></div><div class="card"><div class="card-h"><h3>Vyhledávače</h3></div><div id="ven"></div></div></div>' +
+        '<div class="dash" style="grid-template-columns:1fr 1fr"><div class="card"><div class="card-h"><h3>Kam lidé z vyhledávání přicházejí</h3></div><div id="vla"></div></div><div class="card"><div class="card-h"><h3>Všechny zdroje návštěv</h3></div><div id="vre"></div></div></div>';
+      var o = {}, arr = []; for (var i = 29; i >= 0; i--) { var d = new Date(Date.now() - i * 864e5), k = d.toISOString().slice(0, 10); o[k] = arr.length; arr.push({ label: d.getDate() + '. ' + (d.getMonth() + 1) + '.', v: 0 }); }
+      s30.forEach(function (v) { var k = v.created_at.slice(0, 10); if (k in o) arr[o[k]].v++; }); lineChart($('#vch'), arr, 'návštěv z vyhledávačů');
+      bars($('#ven'), Object.entries(eng).sort(function (a, b) { return b[1] - a[1]; }));
+      bars($('#vla'), Object.entries(land).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 10).map(function (e) { return [nice(e[0]), e[1]]; }));
+      bars($('#vre'), Object.entries(ref).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 10));
+    };
+    panels.a = function (box) {
+      var s = A.summary || {};
+      box.innerHTML = '<div class="card note"><div class="chk">' + [[s.robots_ok, 'robots.txt povoluje indexaci a odkazuje na sitemap'], [s.sitemap > 0, 'sitemap.xml: ' + (s.sitemap || 0) + ' stránek'], [s.https, 'HTTPS a přesměrování na helenapokorova.cz'], [s.llms, 'llms.txt pro AI vyhledávače (ChatGPT, Perplexity…)'],
+          [S.connected, 'Google Search Console ' + (S.connected ? 'připojena' : 'čeká na připojení')]].map(function (c) { return '<span class="chip ' + (c[0] ? 'ok' : 'wait') + '">' + c[1] + '</span>'; }).join('') + '</div><p class="mut sm">Kontrola proběhla ' + (s.checked ? dtl(s.checked) : '–') + ' (po každé změně webu).</p></div>' +
+        '<div class="toolbar"><div class="seg" id="af"><span class="seg-i"></span><button data-v="all" class="on">Všechny stránky</button><button data-v="bad">S doporučením</button><button data-v="ok">Bez chyb</button><button data-v="ni">Neindexované</button></div><label class="search">' + ic('search') + '<input type="search" id="aq" placeholder="Hledat stránku"></label></div><div id="at"></div>';
+      var mode = 'all';
+      function lenChip(n, lo, hi) { return '<span class="chip ' + (!n ? 'bad' : n < lo || n > hi ? 'wait' : 'ok') + '">' + n + '</span>'; }
+      function render() {
+        var f = ($('#aq').value || '').toLowerCase();
+        var rows = (A.pages || []).filter(function (p) { return (mode === 'all' || (mode === 'bad' && p.issues.length) || (mode === 'ok' && !p.issues.length) || (mode === 'ni' && !p.indexable)) && (!f || (p.path + p.title).toLowerCase().indexOf(f) > -1); });
+        $('#at').innerHTML = tbl(rows, [['Stránka', function (p) { return '<b>' + esc(p.title || nice(p.path)) + '</b><small>' + esc(p.path) + '</small>'; }], ['Title', function (p) { return lenChip(p.tl, 30, 60); }, 1], ['Popis', function (p) { return lenChip(p.dl, 70, 160); }, 1],
+          ['H1', function (p) { return lenChip(p.h1, 1, 1); }, 1], ['Slov', function (p) { return nf(p.words); }, 1], ['Strukturovaná data', function (p) { return '<small>' + esc((p.schema || []).join(', ') || '–') + '</small>'; }],
+          ['Stav', function (p) { return !p.indexable ? '<span class="chip off">noindex</span>' : p.issues.length ? p.issues.map(function (i) { return '<span class="chip wait">' + esc(i) + '</span>'; }).join(' ') : '<span class="chip ok">V pořádku</span>'; }]], 'Žádné stránky');
+      }
+      render(); segInit($('#af'), function (v) { mode = v; render(); }); $('#aq').oninput = render;
+    };
+    panels.i = function (box) {
+      var pg = IX.pages || [];
+      if (!pg.length) { box.innerHTML = '<div class="card note"><h3>Stav indexace</h3><p>Po propojení s Google Search Console tu u každé stránky uvidíte, jestli ji Google zaindexoval, kdy ji naposledy navštívil a jakou adresu považuje za hlavní. Kontroluje se jednou denně.</p></div>'; return; }
+      var V2 = { PASS: ['ok', 'V indexu'], NEUTRAL: ['wait', 'Není v indexu'], FAIL: ['bad', 'Chyba'], ERROR: ['bad', 'Nelze ověřit'] };
+      var cnt = {}; pg.forEach(function (p) { cnt[p.verdict] = (cnt[p.verdict] || 0) + 1; });
+      box.innerHTML = '<div class="kp">' + [['V indexu Googlu', cnt.PASS || 0], ['Zatím mimo index', cnt.NEUTRAL || 0], ['S chybou', (cnt.FAIL || 0) + (cnt.ERROR || 0)]].map(function (k) { return '<div class="card kpi"><span>' + k[0] + '</span><b>' + k[1] + '</b><small>z ' + pg.length + ' stránek v sitemap</small></div>'; }).join('') + '</div>' +
+        tbl(pg.sort(function (a, b) { return (a.verdict === 'PASS') - (b.verdict === 'PASS'); }), [['Stránka', function (p) { return '<b>' + esc(nice(p.url)) + '</b><small>' + esc(p.url) + '</small>'; }], ['Stav', function (p) { var v = V2[p.verdict] || ['off', p.verdict || '–']; return '<span class="chip ' + v[0] + '">' + v[1] + '</span>'; }],
+          ['Podrobnosti', function (p) { return '<small>' + esc(p.coverage || '') + '</small>'; }], ['Naposledy navštíveno Googlem', function (p) { return p.lastCrawl ? dtl(p.lastCrawl) : '<span class="mut">–</span>'; }]]) +
+        '<p class="mut sm">Zkontrolováno ' + dtl(IX.checked) + '.</p>';
+    };
+    panels.c = function (box) {
+      box.innerHTML = '<div class="card note"><p>Každé ráno se automaticky napíše jeden nový odborný článek na témata, která lidé hledají (chiropraxe, kulhání, komunikace s koňmi, péče o koně). Článek se uloží jako <b>koncept ke schválení</b> – na webu se objeví, až ho v sekci <a href="#blog">Blog</a> schválíte. Prosím hlavně o kontrolu odborných tvrzení.</p></div>' +
+        tbl(P.filter(function (p) { return p.seo && (p.seo.keyword || p.seo.auto || p.seo.review); }), [['Článek', function (p) { return '<b>' + esc(p.title) + '</b><small>' + esc((p.seo || {}).keyword ? 'klíčové slovo: ' + p.seo.keyword : p.slug) + '</small>'; }],
+          ['Vznik', function (p) { return (p.seo || {}).auto ? '<span class="chip">automaticky</span>' : '<span class="chip off">ručně</span>'; }], ['Vytvořeno', function (p) { return dts(p.created_at); }],
+          ['Stav', function (p) { var r = (p.seo || {}).review; return r === 'pending' ? '<span class="chip wait">Čeká na schválení</span>' : p.published_at ? '<span class="chip ok">Zveřejněno</span>' : '<span class="chip off">Koncept</span>'; }]], 'Zatím žádné články');
+    };
+    function showP(k) { var box = $('#sxp'); box.onclick = null; panels[k](box); gsap.from(box.children, { y: 14, autoAlpha: 0, duration: .6, stagger: .05, clearProps: 'all' }); }
+    showP('g'); segInit($('#sx'), showP);
   };
 
   // ---------- OBJEDNÁVKY ----------
