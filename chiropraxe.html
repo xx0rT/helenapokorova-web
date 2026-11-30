@@ -1,6 +1,37 @@
 <!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Helena Pokorová – připravujeme nový web</title><meta name="robots" content="noindex,nofollow">
-<style>html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#F4EFE6;color:#2D3829;font:18px/1.6 Georgia,serif;padding:24px;box-sizing:border-box}
-main{max-width:560px;text-align:center}h1{font-weight:400;font-size:clamp(32px,6vw,52px);line-height:1.1;margin:0 0 18px}p{margin:0 0 14px}a{color:#A3492A}small{display:block;margin-top:28px;font:14px system-ui,sans-serif;opacity:.7}</style></head>
-<body><main><h1>Helena Pokorová</h1><p>Připravuji pro Vás nový web. Do té doby mě najdete na <a href="https://chiropraxekoni.cz">chiropraxekoni.cz</a>.</p>
-<p>Telefon <a href="tel:+420606309281">606 309 281</a> · <a href="mailto:helenapokorova@gmail.com">helenapokorova@gmail.com</a></p><small>MVDr. Helena Pokorová · veterinární chiropraktička koní</small></main></body></html>
+<title>Helena Pokorová – web se připravuje</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#2D3829">
+<link rel="stylesheet" href="/fonts.css">
+<style>
+:root{--bg:#EFE8DC;--ink:#26231F;--mut:#6E655B;--rust:#A3492A;--olive:#2D3829;--line:rgba(38,35,31,.14)}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.65 'Author',system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;min-height:100svh}
+.bar{background:var(--olive);color:#F4EFE6;text-align:center;font-size:14px;padding:11px 20px;letter-spacing:.01em}
+.bar b{font-weight:600}.bar i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#E2B15B;margin-right:10px;vertical-align:1px;animation:p 2s ease-in-out infinite}
+@keyframes p{50%{opacity:.25}}
+main{flex:1;display:grid;grid-template-columns:1fr 1fr;max-width:1200px;width:100%;margin:0 auto;padding:clamp(28px,5vw,72px) clamp(20px,4vw,56px);gap:clamp(28px,5vw,80px);align-items:center}
+.ph{position:relative;aspect-ratio:4/5;border-radius:18px;overflow:hidden;box-shadow:0 40px 80px -40px rgba(38,35,31,.45)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;animation:z 1.6s cubic-bezier(.16,1,.3,1) both}
+@keyframes z{from{transform:scale(1.08);opacity:0}}
+.tx>*{animation:u .9s cubic-bezier(.16,1,.3,1) both}.tx>*:nth-child(2){animation-delay:.08s}.tx>*:nth-child(3){animation-delay:.16s}.tx>*:nth-child(4){animation-delay:.24s}.tx>*:nth-child(5){animation-delay:.32s}
+@keyframes u{from{transform:translateY(16px);opacity:0}}
+.k{font-size:14px;color:var(--mut);margin-bottom:18px}
+h1{font:300 clamp(44px,6.2vw,84px)/1 'Zodiak',Georgia,serif;letter-spacing:-.02em;margin-bottom:22px}
+h1 em{font-style:italic;color:var(--rust)}
+.ld{font-size:clamp(18px,1.6vw,20px);color:var(--ink);max-width:36ch;margin-bottom:30px}
+.ct{display:grid;gap:0;border-top:1px solid var(--line);max-width:440px}
+.ct a{display:flex;justify-content:space-between;gap:16px;padding:15px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;transition:color .3s,padding .4s cubic-bezier(.16,1,.3,1)}
+.ct a span{color:var(--mut);font-size:15px}.ct a b{font-weight:500}
+.ct a:hover{color:var(--rust);padding-left:6px}
+.ft{margin-top:30px;font-size:14px;color:var(--mut)}
+footer{text-align:center;font-size:13px;color:var(--mut);padding:18px 20px 26px}
+@media(max-width:820px){main{grid-template-columns:1fr}.ph{aspect-ratio:4/3;order:-1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head>
+<body><div class="bar" role="status"><i></i><b>Nový web se připravuje.</b> Brzy ho tu spustím – do té doby mě najdete na chiropraxekoni.cz.</div>
+<main><div class="ph"><img src="/img/hug.webp" alt="Helena Pokorová s koněm"></div>
+<div class="tx"><p class="k">MVDr. Helena Pokorová · veterinární chiropraktička koní</p>
+<h1>Připravuji pro Vás <em>nový web</em>.</h1>
+<p class="ld">Chiropraxe koní, semináře a webináře o komunikaci s koňmi a ájurvéda – brzy všechno na jednom místě. Do té doby se mi ozvěte telefonem nebo e-mailem.</p>
+<nav class="ct" aria-label="Kontakt"><a href="tel:+420606309281"><span>Telefon</span><b>606 309 281</b></a><a href="mailto:helenapokorova@gmail.com"><span>E-mail</span><b>helenapokorova@gmail.com</b></a><a href="https://chiropraxekoni.cz"><span>Současný web</span><b>chiropraxekoni.cz →</b></a></nav>
+<p class="ft">Ošetřuji koně do hodiny cesty od Líšnice u Mníšku pod Brdy.</p></div></main>
+<footer>© 2026 MVDr. Helena Pokorová</footer></body></html>
