@@ -54,6 +54,7 @@ const panel = id => $('#nbp-' + id), trig = id => $(`.nb-l[data-dd="${id}"]`);
 const line = (id, on) => { const t = trig(id); if (!t || t.hasAttribute('aria-current')) return; gsap.to($('.nb-u path', t), { strokeDashoffset: on ? 0 : 1, duration: .4, overwrite: true }); };
 function ddShow(id) {
   if (openDd === id) return; ddHide(true); const p = panel(id); if (!p) return; openDd = id; const t = trig(id); t.setAttribute('aria-expanded', 'true'); p.hidden = false; line(id, true);
+  if (p.classList.contains('nbp-sm')) { const r = t.getBoundingClientRect(), nr = nb.getBoundingClientRect(); p.style.left = Math.max(16, Math.min(r.left - nr.left - 14, nr.width - p.offsetWidth - 16)) + 'px'; }   /* 17.12.: malé panely pod svou položkou */
   gsap.to($('.nb-car', t), { rotate: 180, duration: .4 });
   gsap.fromTo(p, { autoAlpha: 0, y: -10 }, { autoAlpha: 1, y: 0, duration: .45, overwrite: true });
   gsap.fromTo($$('.nbp-r, .nbp-a, .nbp-ft', p), { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: .5, stagger: .02, delay: .06, overwrite: true });
@@ -130,7 +131,8 @@ const mm = gsap.matchMedia();
 const PG = {};
 PG.index = () => {
   heroWords('.u-h1');
-  gsap.from('.u-lede, .u-act, .u-facts > div', { y: 22, opacity: 0, stagger: .07, duration: .9, delay: D0 + .35 });
+  gsap.from('.u-lede, .hp-sig, .u-act, .u-facts > div', { y: 22, opacity: 0, stagger: .07, duration: .9, delay: D0 + .35 });
+  rise('.hp-card', { y: 30 });
   photoIn('.u-ph1'); gsap.from('.u-ph2', { y: 80, opacity: 0, duration: 1.3, delay: D0 + .2 });
   mm.add('(min-width: 901px)', () => { gsap.to('.u-ph2', { yPercent: -16, ease: 'none', scrollTrigger: { trigger: '.u-hero', start: 'top top', end: 'bottom top', scrub: true } }); });
   /* anatomická tabule */
