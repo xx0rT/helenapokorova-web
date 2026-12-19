@@ -72,3 +72,10 @@
 .hp-kw{scroll-margin-top:96px}
 .hp-note{font-size:.92rem;color:var(--mut)}
 #cenik{scroll-margin-top:90px}
+
+/* --- dojezdová mapa: satelitní snímek líně (img pod SVG, stejný výřez jako viewBox 316×302) --- */
+.mp-box{position:relative}
+.mp-img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
+.mp-box .mp{position:relative}
+.mp-zone{fill:rgba(208,138,98,.14);stroke:var(--rust2);stroke-width:1.4}
+.mp-out text{opacity:.55}.mp-out circle{opacity:.55}
