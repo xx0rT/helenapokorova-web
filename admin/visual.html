@@ -1,0 +1,46 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Upravit web – administrace</title>
+<link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="visual.css"></head><body class="vx">
+<div id="small" class="vx-small" hidden><div class="vx-small-c"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="1.6"/><path d="M8 20h8M12 16.5V20"/></svg>
+<h1>Upravujte na počítači</h1><p>Úpravy webu potřebují větší obrazovku. Otevřete prosím administraci na notebooku nebo počítači.</p><a class="b" href="index.html">Zpět do administrace</a></div></div>
+
+<div id="login" class="lg-w" hidden><form class="lg-f"><div class="lg-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22"/><path d="M14 30c4-9 8-13 10-13s6 4 10 13"/></svg></div>
+<h1>Upravit web</h1><p class="mut">Přihlaste se stejně jako do administrace</p>
+<label class="fl"><span>E-mail</span><input name="email" type="email" required autocomplete="username"></label>
+<label class="fl"><span>Heslo</span><input name="password" type="password" required autocomplete="current-password"></label>
+<button class="b b-lg" type="submit">Přihlásit se</button><p class="err" aria-live="polite"></p></form></div>
+
+<div id="app" class="vx-app" hidden>
+  <header class="vx-top">
+    <a class="vx-back" href="index.html"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Administrace</span></a>
+    <div class="vx-title"><b>Upravit web</b><small id="hint">Dvojklikem na stránku ji přiblížíte</small></div>
+    <div class="vx-zoom" role="group" aria-label="Přiblížení">
+      <button class="ic-b" id="zout" type="button" title="Oddálit (Ctrl −)" aria-label="Oddálit"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+      <button class="vx-zv" id="zval" type="button" title="Zpět na 100 %">100 %</button>
+      <button class="ic-b" id="zin" type="button" title="Přiblížit (Ctrl +)" aria-label="Přiblížit"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+      <button class="b g vx-fit" id="zfit" type="button" title="Zobrazit všechny stránky (Ctrl 0)"><svg viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></svg>Všechny stránky</button>
+    </div>
+    <div class="vx-act"><span class="vx-st" id="st"></span>
+      <button class="b g" id="discard" type="button" disabled>Zahodit</button>
+      <button class="b" id="save" type="button" disabled><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Uložit</span></button></div>
+  </header>
+  <aside class="vx-left"><h4>Stránky</h4><nav id="plist" class="vx-pl"></nav>
+    <div class="vx-help"><h4>Jak na to</h4><ol><li><b>Dvojklik</b> na stránku ji přiblíží.</li><li><b>Klikněte na text</b> a pište. Na obrázek – vyměníte fotku.</li><li>Nakonec <b>Uložit</b> vpravo nahoře.</li></ol>
+      <p>Posun: táhněte myší po šedé ploše nebo držte <kbd>mezerník</kbd>. Přiblížení: <kbd>Ctrl</kbd> + kolečko.</p></div></aside>
+  <div class="vx-vp" id="vp"><div class="vx-world" id="world"></div><div class="vx-ov" id="ov"><div class="vx-hl" id="hl"><span></span></div></div>
+    <div class="vx-tb" id="tb" hidden>
+      <button type="button" data-cmd="bold" title="Tučně (Ctrl B)"><b>B</b></button>
+      <button type="button" data-cmd="italic" title="Kurzíva (Ctrl I)"><i>I</i></button>
+      <button type="button" data-cmd="link" title="Odkaz"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+      <button type="button" data-cmd="undo" title="Zpět (Ctrl Z)"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2"/></svg></button>
+      <span class="vx-tb-s"></span>
+      <button type="button" data-cmd="cancel" class="vx-tb-t">Zrušit</button>
+      <button type="button" data-cmd="done" class="vx-tb-t vx-tb-ok">Hotovo</button>
+      <form class="vx-lf" id="lf" hidden><input name="href" placeholder="Adresa odkazu, např. kontakt.html nebo https://…" autocomplete="off"><button class="b" type="submit">Vložit</button><button class="lnk" type="button" data-unlink>Odebrat odkaz</button></form>
+    </div>
+    <div class="vx-load" id="load"><span></span>Načítám stránky…</div>
+  </div>
+  <aside class="vx-right" id="side"></aside>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="../config.js"></script><script src="supabase.js"></script><script src="../js/gsap.min.js"></script><script>window.HPEditsNoAuto = true;</script><script src="../edits-live.js"></script><script src="visual.js"></script></body></html>

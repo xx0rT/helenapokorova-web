@@ -1,0 +1,86 @@
+/* Úpravy z vizuálního editoru (administrace → Upravit web).
+   Build (web/edits.py) je zapéká do HTML natrvalo; tento skript jen ukáže ty novější (uložené po poslední přestavbě) hned.
+   1 malý dotaz na stránku, výsledek v sessionStorage na 2 minuty. Stejná pravidla sanitizace jako edits.py. */
+(function () {
+  'use strict';
+  var SAFE = /^(https?:\/\/|mailto:|tel:|#|\/|[a-z0-9][a-z0-9._\/-]*\.html(#[\w-]*)?$|[a-z0-9][a-z0-9._\/-]*\.html\?)/i;
+  function safeHref(h) { h = (h || '').trim(); return h && SAFE.test(h) && !/^\s*(javascript|data|vbscript):/i.test(h) ? h : ''; }
+  var MAP = { B: 'strong', STRONG: 'strong', I: 'em', EM: 'em', BR: 'br', A: 'a', SMALL: 'small', SUP: 'sup', SUB: 'sub' };
+
+  function sanitize(v, doc) {
+    doc = doc || document;
+    var t = doc.createElement('template'); t.innerHTML = String(v || '');
+    function walk(src, dst) {
+      [].forEach.call(src.childNodes, function (n) {
+        if (n.nodeType === 3) { dst.appendChild(doc.createTextNode(n.nodeValue)); return; }
+        if (n.nodeType !== 1) return;
+        var tag = MAP[n.tagName];
+        if (!tag) { if (!/^(SCRIPT|STYLE|TEMPLATE|IFRAME|OBJECT)$/.test(n.tagName)) walk(n, dst); return; }   // nepovolená značka → jen její text
+        if (tag === 'br') { dst.appendChild(doc.createElement('br')); return; }
+        if (tag === 'a') {
+          var h = safeHref(n.getAttribute('href')); if (!h) { walk(n, dst); return; }
+          var a = doc.createElement('a'); a.setAttribute('href', h);
+          var c = (n.getAttribute('class') || '').toLowerCase().replace(/[^a-z0-9 _-]/g, '').trim(); if (c) a.setAttribute('class', c);
+          if (/^https?:\/\//.test(h) || n.getAttribute('target') === '_blank') { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); }
+          walk(n, a); dst.appendChild(a); return;
+        }
+        var e = doc.createElement(tag); walk(n, e); dst.appendChild(e);
+      });
+    }
+    var out = doc.createElement('div'); walk(t.content, out);
+    return out.innerHTML.trim();
+  }
+  function imgUrl(v) {
+    var p = String(v || '').split('#'), base = p[0], m = /^p=(\d{1,3}),(\d{1,3})$/.exec(p[1] || '');
+    var ok = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/media\/[\w.\/%-]+$/.test(base) || /^img\/[\w.\/-]+$/.test(base);
+    return { src: ok ? base : '', pos: m ? Math.min(100, +m[1]) + '% ' + Math.min(100, +m[2]) + '%' : '' };
+  }
+  function setPlain(el, text) {   // text vedle ikon (svg) – ikony zůstanou
+    var w = el.ownerDocument.createTreeWalker(el, 4), ns = [], n;
+    while ((n = w.nextNode())) { if (n.nodeValue.trim() && !(n.parentNode.closest && n.parentNode.closest('svg'))) ns.push(n); }
+    if (!ns.length) return false;
+    ns.forEach(function (x, i) { if (i) x.nodeValue = ''; else { var m = /^(\s*)[\s\S]*?(\s*)$/.exec(x.nodeValue); x.nodeValue = m[1] + text + m[2]; } });
+    return true;
+  }
+  function find(doc, anchor) { return doc.querySelector('[data-e="' + String(anchor).replace(/["\\]/g, '') + '"]'); }
+  // použije jednu úpravu na dokument; vrátí true, když našla kotvu
+  function applyOne(doc, e) {
+    var el = find(doc, e.anchor); if (!el) return false;
+    if (e.kind === 'text') {
+      if (el.getAttribute('data-em') === 'p') { var tx = doc.createElement('div'); tx.innerHTML = sanitize(e.value, doc); return setPlain(el, tx.textContent.replace(/\s+/g, ' ').trim()); }
+      var v = sanitize(e.value, doc); if (!v) return false; el.innerHTML = v; return true;
+    }
+    if (e.kind === 'image' && el.tagName === 'IMG') {
+      var u = imgUrl(e.value); if (!u.src) return false;
+      el.removeAttribute('srcset'); el.removeAttribute('sizes'); el.src = u.src;
+      if (e.alt) el.alt = e.alt;
+      el.style.objectPosition = u.pos || '';
+      if (el.parentNode && el.parentNode.tagName === 'PICTURE') [].slice.call(el.parentNode.querySelectorAll('source')).forEach(function (s) { s.remove(); });
+      return true;
+    }
+    if (e.kind === 'link' && el.tagName === 'A') { var h = safeHref(e.value); if (h) { el.setAttribute('href', h); return true; } }
+    return false;
+  }
+  function page(loc) { var p = (loc || location).pathname.split('/').pop() || 'index.html'; return /\.html$/.test(p) ? p : p + '.html'; }
+
+  window.HPEdits = { sanitize: sanitize, applyOne: applyOne, imgUrl: imgUrl, safeHref: safeHref, page: page, setPlain: setPlain };
+
+  // ---- okamžitý náhled pro návštěvníky (ne v editoru – ten si úpravy řídí sám)
+  if (/[?&]hpedit=/.test(location.search) || window.HPEditsNoAuto) return;
+  var meta = document.querySelector('meta[name="hp-edits"]'); if (!meta || !window.HP || !document.querySelector('[data-e]')) return;
+  var c = meta.content.split('|'), since = c[0] === '0' ? '' : c[0], store = c[1] === 's' ? 's' : 't', pg = page();
+  var K = 'hpe:' + pg + ':' + since, cached = null;
+  try { cached = JSON.parse(sessionStorage.getItem(K) || 'null'); } catch (x) {}
+  function run(rows) { rows.forEach(function (e) { if (!since || (e.updated_at || '') > since) applyOne(document, e); }); }
+  if (cached && Date.now() - cached.t < 12e4) { run(cached.r); return; }
+  var q = store === 't'
+    ? 'page_edits?select=kind,anchor,value,alt,updated_at&page=eq.' + encodeURIComponent(pg) + (since ? '&updated_at=gt.' + encodeURIComponent(since) : '')
+    : 'settings?select=value&key=like.' + encodeURIComponent('pe|' + pg + '|*');
+  fetch(HP.url + '/rest/v1/' + q, { headers: { apikey: HP.key, Authorization: 'Bearer ' + HP.key } })
+    .then(function (r) { return r.ok ? r.json() : []; })
+    .then(function (r) {
+      r = store === 't' ? r : r.map(function (x) { return x.value; });
+      try { sessionStorage.setItem(K, JSON.stringify({ t: Date.now(), r: r })); } catch (x) {}
+      run(r);
+    }).catch(function () {});
+})();

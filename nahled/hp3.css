@@ -1,0 +1,74 @@
+/* 19. 12. 2026 – Helenina zpětná vazba: úvod jen jméno + tituly, popisky na koni, zjednodušený přehled seminářů, ceník, konzultace a webináře */
+
+/* --- úvod: jméno jako H1, tituly pod ním --- */
+.hp-name{font-size:clamp(3.1rem,6.4vw,6.2rem);line-height:.96;letter-spacing:-.035em}
+.hp-name small{display:block;margin-bottom:.5em;font:500 clamp(.82rem,1vw,.95rem)/1 var(--a);letter-spacing:.16em;text-transform:uppercase;color:var(--rust)}
+.hp-titles{list-style:none;margin:clamp(26px,3vw,38px) 0 0;padding:4px 0 4px 20px;border-left:2px solid var(--rust);gap:9px;font:400 clamp(1.12rem,1.45vw,1.36rem)/1.3 var(--s);letter-spacing:-.01em;color:var(--ink)}
+.hp-titles li{max-width:34ch}
+.hp-titles i{font-style:italic;color:var(--rust)}
+.hp-hero .hp-titles + .u-act{margin-top:clamp(30px,3.4vw,44px)}
+@media (max-width:600px){.hp-name small{margin-bottom:.6em}.hp-titles{padding-left:16px;gap:6px}}
+
+/* --- anatomická tabule: popisky „oblast + příčina“ --- */
+.u-spot b{display:flex;flex-direction:column;gap:1px;border-radius:10px;padding:5px 11px 6px;line-height:1.25}
+.u-spot b small{font:400 .72rem/1.25 var(--a);opacity:.78}
+.u-spot[data-k="hlava"] b{left:auto;right:16px;top:-20px}
+.u-spot[data-k="krční páteř"] b{top:-26px}
+.u-spot[data-k="hrudní páteř"] b{left:-60px;top:-48px}
+.u-spot[data-k="bederní páteř"] b{left:-56px;top:-46px}
+.u-spot[data-k="křížová kost"] b{left:12px;top:14px}
+.u-spot[data-k="bránice"] b{left:auto;right:16px;top:-20px}
+.u-spot[data-k="břicho"] b{left:16px;top:6px}
+.u-spot[data-k="pánev"] b{top:12px}
+.u-legend{display:none}
+.u-st h3{font-size:clamp(1.25rem,1.7vw,1.55rem)}
+.u-st{padding:16px 0}
+.u-st p{font-size:.94rem}
+@media (max-width:900px){
+  .u-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;list-style:none;margin:0;padding:16px 0 4px;border-top:1px solid var(--line);font-size:.9rem;color:var(--ink2)}
+  .u-legend b{display:block;font:400 1.02rem/1.2 var(--s);color:var(--ink)}
+}
+
+/* --- semináře: jednodušší přehled (název, věta, termín, cena) --- */
+.se-rh{grid-template-columns:minmax(0,1.05fr) minmax(0,1.35fr) 9.5em 9em 24px;align-items:center;padding:22px 0}
+.se-s{font-size:.95rem;line-height:1.45;color:var(--ink2)}
+.se-t{font:500 .9rem var(--a);color:var(--ink)}
+.se-rbi{padding-left:0}
+.se-ln{display:flex;flex-wrap:wrap;gap:12px 28px}
+@media (max-width:900px){
+  .se-rh{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n c" "s s" "t t";gap:6px 14px}
+  .se-n{grid-area:n}.se-c{grid-area:c}.se-s{grid-area:s}.se-t{grid-area:t;color:var(--rust)}
+}
+
+/* --- ceník seminářů --- */
+.ck{padding:clamp(70px,9vw,120px) var(--wrap)}
+.ck-hd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px clamp(30px,5vw,80px);align-items:end;margin-bottom:clamp(26px,3vw,44px)}
+.ck-hd .h2{font-size:clamp(2rem,3.6vw,3.3rem);line-height:1.04}.ck-hd .h2 em{color:var(--rust)}
+.ck-hd p{max-width:46ch;color:var(--ink2)}
+.ck-w{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ck-t{width:100%;border-collapse:collapse;font-size:1rem;font-variant-numeric:tabular-nums}
+.ck-t th,.ck-t td{padding:15px 14px 15px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:baseline}
+.ck-t thead th{font:500 .78rem var(--a);color:var(--mut);letter-spacing:.03em;border-bottom:1px solid var(--ink)}
+.ck-t tbody th{font:400 clamp(1.08rem,1.4vw,1.25rem)/1.25 var(--s);letter-spacing:-.01em}
+.ck-t tbody th a{color:inherit;text-decoration:none}.ck-t tbody th a:hover{color:var(--rust)}
+.ck-t td{color:var(--ink2)}
+.ck-t .ck-p{text-align:right;padding-right:0;white-space:nowrap;color:var(--ink);font-weight:500}
+.ck-t .ck-g th{padding-top:26px;font:italic 300 1.15rem var(--s);color:var(--rust);border-bottom:0}
+.ck-t sup{font-size:.7em;color:var(--rust)}
+.ck-n{margin-top:14px;font-size:.88rem;color:var(--mut)}
+.ck-a{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:clamp(26px,3vw,40px)}
+@media (max-width:700px){
+  .ck-hd{grid-template-columns:1fr}
+  .ck-t thead{display:none}
+  .ck-t tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .ck-t tr.ck-g{border-bottom:0;padding-bottom:0}
+  .ck-t th,.ck-t td{border:0;padding:0}
+  .ck-t tbody th{grid-column:1}.ck-t .ck-p{grid-column:2;grid-row:1}
+  .ck-t td:not(.ck-p){grid-column:1/-1;font-size:.9rem}
+  .ck-t .ck-g th{grid-column:1/-1;padding-top:12px}
+}
+
+/* --- Online & Knihy: konzultace a webináře --- */
+.hp-kw{scroll-margin-top:96px}
+.hp-note{font-size:.92rem;color:var(--mut)}
+#cenik{scroll-margin-top:90px}

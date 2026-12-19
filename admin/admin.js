@@ -74,6 +74,8 @@
   function buildNav() {
     if ($('.tab')) return;
     $('#tabs').insertAdjacentHTML('beforeend', TABS.map(function (t) { return '<a class="tab" href="#' + t[0] + '" data-t="' + t[0] + '">' + ic(t[2]) + '<span>' + t[1] + '</span></a>'; }).join(''));
+    // vizuální editor celého webu (samostatná stránka visual.html)
+    $('#tabs').insertAdjacentHTML('beforeend', '<a class="tab" href="visual.html" title="Upravit texty a fotky přímo na stránkách"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="12" rx="1.6"/><path d="M8 20h8M12 16.5V20M9 12.5l1.2-3.2 4.6-1.8-1.8 4.6z"/></svg><span>Upravit web</span></a>');
     sb.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'paid').gte('paid_at', new Date(Date.now() - 7 * 864e5).toISOString()).then(function (r) {
       if (r.count) $('.tab[data-t=objednavky]').insertAdjacentHTML('beforeend', '<span class="cnt">' + r.count + '</span>'); });
   }
