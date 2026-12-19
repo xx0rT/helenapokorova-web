@@ -1,6 +1,7 @@
 /* Vizuální editor webu – plátno se stránkami (jako ve Figmě). Barvy a typografie z admin.css. */
 body.vx{overflow:hidden;height:100vh}
-.vx-app:not([hidden]){display:grid;grid-template-columns:232px minmax(0,1fr) 340px;grid-template-rows:64px minmax(0,1fr);height:100vh}
+#app.vx-app:not([hidden]){display:grid;grid-template-columns:232px minmax(0,1fr) 340px;grid-template-rows:64px minmax(0,1fr);height:100vh;min-height:0}
+.vx-app>*{min-height:0}
 .vx-top{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:0 16px 0 12px;background:var(--panel);border-bottom:1px solid var(--line);z-index:5}
 .vx-back{display:flex;align-items:center;gap:6px;color:var(--ink2);text-decoration:none;font-size:.88rem;padding:8px 10px;border-radius:10px}.vx-back:hover{background:var(--line2);color:var(--ink)}
 .vx-back svg{width:18px;height:18px}
@@ -28,8 +29,8 @@ kbd{font:500 .74rem var(--a);background:#fff;border:1px solid var(--line);border
 .vx-vp.pan,.vx-vp.pan *{cursor:grab!important}.vx-vp.panning,.vx-vp.panning *{cursor:grabbing!important}
 .vx-world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 .ab{position:absolute;width:1440px}
-.ab-h{position:absolute;left:0;bottom:100%;display:flex;align-items:baseline;gap:12px;padding-bottom:calc(12px / var(--z,1));white-space:nowrap;font-size:calc(15px / var(--z,1));color:var(--ink2);transform-origin:0 100%}
-.ab-h b{font-weight:500;color:var(--ink)}.ab-h small{color:var(--mut)}
+.ab-h{position:absolute;left:0;bottom:100%;max-width:1440px;overflow:hidden;display:flex;align-items:baseline;gap:12px;padding-bottom:calc(12px / var(--z,1));white-space:nowrap;font-size:calc(15px / var(--z,1));color:var(--ink2);transform-origin:0 100%}
+.ab-h b{font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis}.ab-h small{color:var(--mut)}.vx-world.far .ab-h small{display:none}
 .ab-f{position:relative;width:1440px;height:900px;background:#fff;box-shadow:0 1px 3px rgba(34,38,28,.12),0 30px 60px -30px rgba(34,38,28,.35);border-radius:3px;overflow:hidden;outline:calc(2px / var(--z,1)) solid transparent;transition:outline-color .2s}
 .ab.on .ab-f{outline-color:var(--rust)}
 .ab iframe{display:block;width:1440px;height:100%;border:0;background:#fff}
@@ -63,7 +64,7 @@ kbd{font:500 .74rem var(--a);background:#fff;border:1px solid var(--line);border
 .vx-c .k{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:#fff;color:var(--rust)}.vx-c .k svg{width:16px;height:16px}
 .vx-c .k.im{background:center/cover #fff}
 .vx-c .t{display:grid;min-width:0}.vx-c .t b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vx-c .t small{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vx-c.del .t b{text-decoration:line-through;color:var(--mut)}
+.vx-c.del .t b{color:#8F6220}.vx-c.del .k{color:#8F6220}
 .vx-c .x{width:30px;height:30px}
 .vx-empty{padding:16px;border:1.5px dashed var(--line);border-radius:14px;color:var(--mut);font-size:.84rem;text-align:center}
 .vx-hi{display:grid;gap:6px}

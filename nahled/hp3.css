@@ -12,7 +12,7 @@
 /* --- anatomická tabule: popisky „oblast + příčina“ --- */
 .u-spot b{display:flex;flex-direction:column;gap:1px;border-radius:10px;padding:5px 11px 6px;line-height:1.25}
 .u-spot b small{font:400 .72rem/1.25 var(--a);opacity:.78}
-.u-spot[data-k="hlava"] b{left:auto;right:16px;top:-20px}
+.u-spot[data-k="hlava"] b{left:-34px;right:auto;top:-62px}
 .u-spot[data-k="krční páteř"] b{top:-26px}
 .u-spot[data-k="hrudní páteř"] b{left:-60px;top:-48px}
 .u-spot[data-k="bederní páteř"] b{left:-56px;top:-46px}
@@ -41,31 +41,31 @@
 }
 
 /* --- ceník seminářů --- */
-.ck{padding:clamp(70px,9vw,120px) var(--wrap)}
-.ck-hd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px clamp(30px,5vw,80px);align-items:end;margin-bottom:clamp(26px,3vw,44px)}
-.ck-hd .h2{font-size:clamp(2rem,3.6vw,3.3rem);line-height:1.04}.ck-hd .h2 em{color:var(--rust)}
-.ck-hd p{max-width:46ch;color:var(--ink2)}
-.ck-w{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.ck-t{width:100%;border-collapse:collapse;font-size:1rem;font-variant-numeric:tabular-nums}
-.ck-t th,.ck-t td{padding:15px 14px 15px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:baseline}
-.ck-t thead th{font:500 .78rem var(--a);color:var(--mut);letter-spacing:.03em;border-bottom:1px solid var(--ink)}
-.ck-t tbody th{font:400 clamp(1.08rem,1.4vw,1.25rem)/1.25 var(--s);letter-spacing:-.01em}
-.ck-t tbody th a{color:inherit;text-decoration:none}.ck-t tbody th a:hover{color:var(--rust)}
-.ck-t td{color:var(--ink2)}
-.ck-t .ck-p{text-align:right;padding-right:0;white-space:nowrap;color:var(--ink);font-weight:500}
-.ck-t .ck-g th{padding-top:26px;font:italic 300 1.15rem var(--s);color:var(--rust);border-bottom:0}
-.ck-t sup{font-size:.7em;color:var(--rust)}
-.ck-n{margin-top:14px;font-size:.88rem;color:var(--mut)}
-.ck-a{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:clamp(26px,3vw,40px)}
+.pc{padding:clamp(70px,9vw,120px) var(--wrap)}
+.pc-hd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px clamp(30px,5vw,80px);align-items:end;margin-bottom:clamp(26px,3vw,44px)}
+.pc-hd .h2{font-size:clamp(2rem,3.6vw,3.3rem);line-height:1.04}.pc-hd .h2 em{color:var(--rust)}
+.pc-hd p{max-width:46ch;color:var(--ink2)}
+.pc-w{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.pc-t{width:100%;border-collapse:collapse;font-size:1rem;font-variant-numeric:tabular-nums}
+.pc-t th,.pc-t td{padding:15px 14px 15px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:baseline}
+.pc-t thead th{font:500 .78rem var(--a);color:var(--mut);letter-spacing:.03em;border-bottom:1px solid var(--ink)}
+.pc-t tbody th{font:400 clamp(1.08rem,1.4vw,1.25rem)/1.25 var(--s);letter-spacing:-.01em}
+.pc-t tbody th a{color:inherit;text-decoration:none}.pc-t tbody th a:hover{color:var(--rust)}
+.pc-t td{color:var(--ink2)}
+.pc-t .pc-p{text-align:right;padding-right:0;white-space:nowrap;color:var(--ink);font-weight:500}
+.pc-t .pc-g th{padding-top:26px;font:italic 300 1.15rem var(--s);color:var(--rust);border-bottom:0}
+.pc-t sup{font-size:.7em;color:var(--rust)}
+.pc-n{margin-top:14px;font-size:.88rem;color:var(--mut)}
+.pc-a{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:clamp(26px,3vw,40px)}
 @media (max-width:700px){
-  .ck-hd{grid-template-columns:1fr}
-  .ck-t thead{display:none}
-  .ck-t tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:14px 0;border-bottom:1px solid var(--line)}
-  .ck-t tr.ck-g{border-bottom:0;padding-bottom:0}
-  .ck-t th,.ck-t td{border:0;padding:0}
-  .ck-t tbody th{grid-column:1}.ck-t .ck-p{grid-column:2;grid-row:1}
-  .ck-t td:not(.ck-p){grid-column:1/-1;font-size:.9rem}
-  .ck-t .ck-g th{grid-column:1/-1;padding-top:12px}
+  .pc-hd{grid-template-columns:1fr}
+  .pc-t thead{display:none}
+  .pc-t tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .pc-t tr.pc-g{border-bottom:0;padding-bottom:0}
+  .pc-t th,.pc-t td{border:0;padding:0}
+  .pc-t tbody th{grid-column:1}.pc-t .pc-p{grid-column:2;grid-row:1}
+  .pc-t td:not(.pc-p){grid-column:1/-1;font-size:.9rem}
+  .pc-t .pc-g th{grid-column:1/-1;padding-top:12px}
 }
 
 /* --- Online & Knihy: konzultace a webináře --- */

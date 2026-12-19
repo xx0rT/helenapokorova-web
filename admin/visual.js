@@ -102,7 +102,7 @@
     world.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.z + ')';
     world.style.setProperty('--z', view.z);
     $('#zval').textContent = Math.round(view.z * 100) + ' %';
-    var ed = view.z >= EDIT_Z; vp.classList.toggle('edit', ed);
+    var ed = view.z >= EDIT_Z; vp.classList.toggle('edit', ed); world.classList.toggle('far', view.z < .15);
     $('#hint').textContent = ed ? 'Klikněte na text nebo obrázek, který chcete změnit' : 'Dvojklikem na stránku ji přiblížíte';
     if (!ed) hideHl();
     placeTb(); placeHl();
@@ -189,7 +189,7 @@
     var next = function () {
       while (active < 2 && q.length) {
         var b = q.shift(); active++;
-        loadBoard(b).catch(function (e) { console.error(e); $('.ab-w', b.el).textContent = 'Stránku se nepodařilo načíst'; })
+        loadBoard(b).catch(function (e) { console.error('Stránka ' + b.page + ': ' + e); b.failed = true; var w = $('.ab-w', b.el); if (w) w.textContent = 'Stránku se nepodařilo načíst – obnovte prosím editor'; })
           .then(function () { active--; done++; $('#load').lastChild.textContent = done < boards.length ? 'Načítám stránky… ' + done + '/' + boards.length : ''; if (done >= boards.length) gsap.to('#load', { autoAlpha: 0, duration: .4 }); next(); });
       }
     };
@@ -465,7 +465,7 @@
     paintGallery();
   }
   function paintGallery() {
-    var g = $('.vx-gal', side); if (!g || !imgSel) return;
+    var g = $('.vx-gal', side); if (!g || !imgSel || !GAL) return;
     g.innerHTML = GAL.length ? GAL.map(function (u) { return '<button type="button" data-u="' + esc(u) + '" class="' + (u === imgSel.src ? 'on' : '') + '" style="background-image:url(\'' + esc(u) + '\')" title="Použít tuto fotku"></button>'; }).join('') : '<p class="mut" style="grid-column:1/-1">Zatím tu nic není – nahrajte první fotku.</p>';
     $$('button', g).forEach(function (x) { x.onclick = function () { imgSel.src = x.dataset.u; imgPreview(); paintGallery(); }; });
   }
@@ -492,8 +492,8 @@
   function refresh() { renderSide(); renderList(); var n = Object.keys(pending).length; $('#save').disabled = !n; $('#discard').disabled = !n;
     $('#save span').innerHTML = 'Uložit' + (n ? ' <span class="cnt">' + n + '</span>' : ''); $('#st').textContent = n ? 'Neuložené změny' : ''; }
   function orphanList() {
-    var out = (STATE.orphans || []).filter(function (o) { return saved[K(o.page, o.kind, o.anchor)]; });
-    boards.forEach(function (b) { if (!b.ready) return;
+    var out = (STATE.orphans || []).filter(function (o) { var b = byPage[o.page]; return saved[K(o.page, o.kind, o.anchor)] && !(b && b.ready && (b.noAnchors || b.doc.querySelector('[data-e="' + o.anchor.replace(/"/g, '') + '"]'))); });
+    boards.forEach(function (b) { if (!b.ready || b.noAnchors) return;
       Object.keys(saved).forEach(function (k) { var s = saved[k]; if (s.page !== b.page) return;
         if (!b.doc.querySelector('[data-e="' + s.anchor.replace(/"/g, '') + '"]') && !out.some(function (o) { return o.anchor === s.anchor && o.page === s.page; })) out.push(s); }); });
     return out;
@@ -634,6 +634,6 @@
     toast('Uloženo. Na webu natrvalo do 30 minut.');
   }
 
-  window.HPV = { boards: boards, pending: function () { return pending; }, saved: function () { return saved; }, view: view, focus: function (p) { focusBoard(byPage[p]); }, store: function () { return STORE; }, base: function () { return BASE; } };
+  window.HPV = { boards: boards, pending: function () { return pending; }, saved: function () { return saved; }, view: view, focus: function (p, top) { focusBoard(byPage[p], top); }, store: function () { return STORE; }, base: function () { return BASE; } };
   boot();
 })();
