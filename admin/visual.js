@@ -435,11 +435,12 @@
     el.setAttribute('data-hpe-on', ''); showHl(b, el);
     renderSide(); loadGallery();
   }
+  function absU(s) { try { return new URL(s.src, s.b.iframe.contentWindow.location.href).href; } catch (x) { return s.src; } }   // relativní img/… vůči stránce, ne vůči /admin/
   function imgPreview() {
     if (!imgSel) return; var el = imgSel.el;
     el.removeAttribute('srcset'); el.removeAttribute('sizes'); if (el.getAttribute('src') !== imgSel.src) el.src = imgSel.src;
     el.style.objectPosition = imgSel.px + '% ' + imgSel.py + '%';
-    var pv = $('.vx-pv img', side); if (pv) { if (pv.getAttribute('src') !== imgSel.src) pv.src = imgSel.src; pv.style.objectPosition = imgSel.px + '% ' + imgSel.py + '%'; }
+    var pv = $('.vx-pv img', side); if (pv) { if (pv.getAttribute('src') !== absU(imgSel)) pv.src = absU(imgSel); pv.style.objectPosition = imgSel.px + '% ' + imgSel.py + '%'; }
     var cr = $('.vx-pv .cr', side); if (cr) { cr.style.left = imgSel.px + '%'; cr.style.top = imgSel.py + '%'; }
   }
   function imgCommit() {
@@ -510,7 +511,7 @@
     if (imgSel) {
       var s = imgSel;
       html += '<div class="vx-pp"><div><h3>Obrázek</h3><p class="mut">' + esc(pname(s.b.page)) + '</p></div>' +
-        '<div class="vx-pv"><img src="' + esc(s.src) + '" alt="" style="object-position:' + s.px + '% ' + s.py + '%"><span class="cr" style="left:' + s.px + '%;top:' + s.py + '%"></span></div>' +
+        '<div class="vx-pv"><img src="' + esc(absU(s)) + '" alt="" style="object-position:' + s.px + '% ' + s.py + '%"><span class="cr" style="left:' + s.px + '%;top:' + s.py + '%"></span></div>' +
         '<label class="dz vx-up"><input type="file" accept="image/*"><span class="dz-th">' + IC.up + '</span><span class="dz-t"><b>Nahrát z počítače</b><small>JPG, PNG nebo WebP – zmenší se samo</small></span></label>' +
         '<div><h4>Dříve nahrané fotky</h4><div class="vx-gal"><p class="mut">Načítám…</p></div></div>' +
         '<label class="fl"><span>Popis obrázku <small>(pro nevidomé a Google)</small></span><input id="ialt" value="' + esc(s.alt || '') + '" placeholder="např. Helena ošetřuje koně"></label>' +
