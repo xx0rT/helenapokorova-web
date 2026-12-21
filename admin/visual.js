@@ -11,7 +11,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var E = window.HPEdits;
-  var W = 1440, H0 = 900, GAP = 200, COLS = 5, EDIT_Z = 0.28, LOAD_Z = 0.09, MAX_LIVE = 5, MAXH = 30000, GH = 150;
+  var W = 1440, H0 = 900, GAP = 200, COLS = 6, EDIT_Z = 0.28, LOAD_Z = 0.09, MAX_LIVE = 5, MAXH = 30000, GH = 700;
   var media = function (p) { return HP.url + '/storage/v1/object/public/media/' + p; };
   var NAMES = { 'index.html': 'Úvod', 'leceni-koni.html': 'Léčení koní', 'chiropraxe.html': 'Chiropraxe', 'seminare.html': 'Semináře', 'online-knihy.html': 'Online & Knihy',
     'o-mne.html': 'O mně', 'lektorky.html': 'Lektorky', 'zpetne-vazby.html': 'Zpětné vazby', 'kontakt.html': 'Kontakt', 'obchod.html': 'Obchod', 'publikace.html': 'Publikace', 'testy.html': 'Testy',
@@ -165,8 +165,10 @@
   }
   function stopAnim() { gsap.killTweensOf(view); if (anim) { anim.kill(); anim = null; } }
   function fit(instant) {
-    var r = vp.getBoundingClientRect(), bb = bounds(), z = Math.min((r.width - 80) / bb.w, (r.height - 120) / Math.min(bb.h, 60000), .3);
-    z = Math.max(.012, z); animTo((r.width - bb.w * z) / 2, 60, z, instant);
+    // přehled: na šířku plátna, dolů se posouvá po skupinách (60 stránek na výšku by bylo nečitelných)
+    var r = vp.getBoundingClientRect(), bb = bounds(), z = Math.max(.03, Math.min((r.width - 80) / bb.w, .3));
+    var y0 = cur ? Math.min(60, (r.height * .3) - cur.y * z) : 60;
+    animTo((r.width - bb.w * z) / 2, y0, z, instant);
   }
   function focusBoard(b, top, instant) {
     if (!b) return; var r = vp.getBoundingClientRect(), z = Math.min(1, (r.width - 80) / W);
@@ -328,7 +330,7 @@
     vis.sort(function (a, b) { var da = Math.hypot(a.x + W / 2 - cx, Math.max(0, a.y - cy, cy - a.y - a.h)), db = Math.hypot(b.x + W / 2 - cx, Math.max(0, b.y - cy, cy - b.y - b.h)); return da - db; });
     vis = vis.slice(0, MAX_LIVE);
     var now = Date.now(); vis.forEach(function (b) { b.used = now; });
-    queue = vis.filter(function (b) { return !b.iframe && !b.loading; });
+    queue = vis.filter(function (b) { return !b.iframe && !b.loading && (b.tries || 0) < 3; });
     pump();
     // uvolnit paměť: odstranit iframy, které nejsou vidět (kromě rozpracované stránky)
     var keep = function (b) { return vis.indexOf(b) >= 0 || b === cur || (editing && editing.b === b) || (imgSel && imgSel.b === b) || b.loading; };
@@ -341,7 +343,9 @@
       var b = queue.shift(); if (b.iframe || b.loading) continue;
       active++;
       (function (b) {
-        loadBoard(b).catch(function (e) { console.error('Stránka ' + b.page + ': ' + e); b.failed = true; var w = $('.ab-ld', b.el); if (w) w.textContent = 'Stránku se nepodařilo načíst – zkuste ji znovu otevřít'; })
+        loadBoard(b).then(function () { b.failed = false; b.tries = 0; }, function (e) { console.error('Stránka ' + b.page + ': ' + e); b.failed = true; b.tries = (b.tries || 0) + 1;
+            var w = $('.ab-ld', b.el); if (w) w.textContent = b.tries < 3 ? 'Načítám znovu…' : 'Stránku se nepodařilo načíst – zkuste obnovit editor';
+            if (b.tries < 3) setTimeout(schedule, 1500); })
           .then(function () { active--; pump(); $('#load').style.visibility = boards.some(function (x) { return x.loading; }) ? 'visible' : 'hidden'; });
       })(b);
     }
@@ -362,13 +366,16 @@
     b.loading = true; b.el.classList.add('loading');
     return new Promise(function (ok, bad) {
       var f = document.createElement('iframe'); f.title = pname(b.page); f.setAttribute('loading', 'eager'); f.style.height = H0 + 'px'; f.setAttribute('tabindex', '-1');
-      var raw = fetchRaw(b);
-      var to = setTimeout(function () { bad(new Error('timeout')); }, 30000);
-      f.onload = function () {
-        clearTimeout(to);
+      var raw = fetchRaw(b), done = false, t0 = Date.now();
+      var go = function () {
+        if (done) return; done = true; clearTimeout(to); clearInterval(poll);
         if (b.iframe !== f) return ok();   // mezitím uvolněno
         raw.then(function () { return setup(b, f); }).then(ok, bad);
       };
+      var to = setTimeout(function () { if (!done) { done = true; clearInterval(poll); bad(new Error('timeout')); } }, 45000);
+      // „load“ čeká na všechno (pomalý obrázek, písmo, mapa…) – když je stránka hotová jinak, nečekat déle než pár sekund
+      var dcl = 0, poll = setInterval(function () { try { var d = f.contentDocument; if (d && d.body && d.readyState !== 'loading' && /hpedit/.test(f.contentWindow.location.search)) { dcl = dcl || Date.now(); if (Date.now() - dcl > 3000) go(); } } catch (x) {} }, 400);
+      f.onload = go;
       f.src = BASE + b.page + '?hpedit=1'; b.frame.insertBefore(f, b.frame.firstChild); b.iframe = f;
     }).then(function () { b.loading = false; b.el.classList.remove('loading'); }, function (e) { b.loading = false; b.el.classList.remove('loading'); unloadBoard(b); throw e; });
   }
@@ -410,13 +417,14 @@
     var h = Math.min(MAXH, Math.ceil(bot));
     if (Math.abs(h - b.h) > 3) { b.h = h; b.iframe.style.height = h + 'px'; hcache[b.page] = h; saveH(); relayout(); }
     else if (parseInt(b.iframe.style.height, 10) !== b.h) b.iframe.style.height = b.h + 'px';
-    placeBadges(b);
+    markDyn(b); placeBadges(b);
   }
   var relayout = debounce(layout, 120);
   function setup(b, f) {
     var doc = f.contentDocument, win = f.contentWindow; b.doc = doc; b.win = win;
     var st = doc.createElement('style');
-    st.textContent = 'html,body{overflow:hidden!important;scroll-behavior:auto!important}.ck,.ann,.by-ov,#hpc{display:none!important}' +
+    // .nm = mobilní menu (position:fixed přes celou výšku iframu) a .tr = přechodová clona: „zmrazení“ animací je otevře a zakryjí spodek stránky i patičku
+    st.textContent = 'html,body{overflow:hidden!important;scroll-behavior:auto!important}.ck,.ann,.by-ov,#hpc,.nm,.tr{display:none!important}' +
       '[data-e]{cursor:pointer}[data-e^="b:"]{cursor:default}[contenteditable=true],[data-hpe-w]{outline:2px solid #A3492A!important;outline-offset:5px;border-radius:2px;cursor:text!important;caret-color:#A3492A}' +
       '[data-hpe-on]{outline:2px dashed #2D3829!important;outline-offset:3px}' +
       '[data-hpdyn]:not([data-hpdyn=kontakt]){filter:grayscale(1);opacity:.5;cursor:not-allowed!important}[data-hpdyn=kontakt]{cursor:help}' +
@@ -440,6 +448,15 @@
         ok();
       }, 300);
     });
+  }
+  // stejná pravidla jako edits.py (dyn_key) – skripty stránky (dyn.js, obchod.js) obsah po načtení překreslí a značky z buildu zmizí
+  function markDyn(b) {
+    var d = b.doc, i = INFO[b.page] || {}; if (!d) return;
+    var m = function (sel, k) { try { $$(sel, d).forEach(function (el) { if (!el.closest('[data-hpdyn]') || el.getAttribute('data-hpdyn') === k) { el.setAttribute('data-hpdyn', k); $$('[data-e]', el).forEach(function (x) { x.removeAttribute('data-e'); }); } }); } catch (x) {} };
+    if (i.k === 'post') m('#article > .at-h, #article .at-b, .at > .at-h, .at > .at-b', 'blog');
+    if (i.k === 'product') m('#product', 'produkty');
+    m('#shop, .sh-g, #stack', 'produkty'); m('#events-db, .ev-g, .evx, .pc-t', 'terminy'); m('.bg-list, .u-bl', 'blog'); m('.qz, #quiz', 'test'); m('.fo-sub', 'newsletter');
+    $$('a[href^="tel:"], a[href^="mailto:"]', d).forEach(function (a) { if (/[\d@]/.test(a.textContent) && !a.closest('[data-hpdyn]:not(a)') && !a.closest('[data-e]:not(a)')) { a.setAttribute('data-hpdyn', 'kontakt'); a.removeAttribute('data-e'); } });
   }
   function placeBadges(b) {   // štítky „Upravuje se v sekci …“ nad dynamickým obsahem
     var doc = b.doc; if (!doc || !doc.body) return;

@@ -297,6 +297,13 @@
 {
 "g": "other",
 "k": "",
+"p": "404.html",
+"s": "",
+"t": "Stránka nenalezena"
+},
+{
+"g": "other",
+"k": "",
 "p": "dekuji.html",
 "s": "",
 "t": "Děkuji za objednávku"
@@ -369,6 +376,7 @@
 "blog-odmenuj-stedre.html",
 "clanek-proc-kun-kulha.html",
 "clanek-test.html",
+"404.html",
 "dekuji.html",
 "mapa-stranek.html",
 "obchodni-podminky.html",

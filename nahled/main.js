@@ -146,7 +146,12 @@ PG.index = () => {
   mm.add('(min-width: 901px)', () => { const pl = $('.u-plate'); pl.classList.add('pinned'); cur = -1; act(0);
     const st = ScrollTrigger.create({ trigger: pl, start: 'center center', end: '+=' + steps.length * 320, pin: true, anticipatePin: 1, onUpdate: s => act(Math.min(steps.length - 1, Math.floor(s.progress * steps.length))) });
     return () => { pl.classList.remove('pinned'); st.kill(); gsap.set(steps, { opacity: 1 }); }; });
-  mm.add('(max-width: 900px)', () => { ScrollTrigger.create({ trigger: '.u-plate', start: 'top 70%', once: true, onEnter: () => spots.forEach((s, k) => gsap.to($('i', s), { scale: 1, duration: .5, delay: 1 + k * .08, ease: 'back.out(2)' })) }); rise('.u-st'); });
+  mm.add('(max-width: 900px)', () => { ScrollTrigger.create({ trigger: '.u-plate', start: 'top 70%', once: true, onEnter: () => spots.forEach((s, k) => gsap.to($('i', s), { scale: 1, duration: .5, delay: 1 + k * .08, ease: 'back.out(2)' })) }); rise('.u-st');
+    /* mobil: ťuknutí na číslo na koni nebo na řádek seznamu zvýrazní obojí */
+    const leg = $$('.u-legend li'), pick = k => { spots.forEach(s => s.classList.toggle('on', s.dataset.k === k)); leg.forEach(l => l.classList.toggle('on', l.dataset.k === k)); };
+    const tap = e => { const k = e.currentTarget.dataset.k; pick(e.currentTarget.classList.contains('on') ? null : k); };
+    spots.concat(leg).forEach(x => x.addEventListener('click', tap));
+    return () => { spots.concat(leg).forEach(x => x.removeEventListener('click', tap)); pick(null); }; });
   rise('.u-tt li', { y: 24 }); follow('.u-tr', '.u-tt-f');
   gsap.from('.u-story-f', { y: 60, opacity: 0, duration: 1.2, scrollTrigger: { trigger: '.u-story', start: 'top 75%', once: true } });
   gsap.fromTo('.u-story-f img', { yPercent: -8 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.u-story', start: 'top bottom', end: 'bottom top', scrub: true } });
