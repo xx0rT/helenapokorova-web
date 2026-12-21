@@ -331,7 +331,17 @@
 }
 ],
 "online": true,
-"orig": {},
+"orig": {
+"index.html": {
+"i:04c0fcf65426": {
+"alt": "Helena Pokorová s koněm",
+"src": "img/c13_25.webp"
+},
+"t:13aae3b45d4b": {
+"h": "veterinární chiropraktik"
+}
+}
+},
 "orphans": [],
 "pages": [
 "index.html",
