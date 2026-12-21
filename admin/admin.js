@@ -91,7 +91,9 @@
   $('#tabs').addEventListener('click', function () { if (sdOpen) $('#mb').click(); });
 
   var cur = null, busy = false;
+  var OPEN = null;   // odkaz z editoru webu: #blog?open=<slug>, #produkty?open=<slug> → rovnou otevře editor článku/produktu
   function show(t, first) {
+    var qm = /^([\w-]+)\?open=([\w-]+)/.exec(t || ''); if (qm) { t = qm[1]; OPEN = qm[2]; }
     if (!V[t]) t = 'prehled'; moveInd(t, first); cur = t;
     var go = function () { main.innerHTML = '<div class="empty" style="min-height:40vh">Načítám…</div>'; V[t]().then(enter).catch(function (e) { console.error(e); }); };
     if (first || !main.children.length) return go();
@@ -417,6 +419,7 @@
       var rows = chk(await sb.from(o.table).select('*').order(o.order, { ascending: o.asc }));
       main.innerHTML = head(o.title, o.sub(rows), '<button class="b" id="add">' + ic('plus') + o.addLabel + '</button>') +
         '<div class="rows">' + (rows.map(function (r) { return '<div class="rw" data-id="' + r.id + '">' + o.row(r) + '<div class="rw-r">' + (o.right ? o.right(r) : '') + ic('chev', 'chev') + '</div></div>'; }).join('') || empty(o.icon, o.emptyText)) + '</div>';
+      if (OPEN && o.table === 'products') { var op = rows.find(function (r) { return r.slug === OPEN; }); OPEN = null; if (op) setTimeout(function () { edit(op); }, 350); }
       main.onclick = function (e) {
         if (e.target.closest('#add')) return edit(o.blank());
         var rw = e.target.closest('.rw'); if (rw) edit(rows.find(function (r) { return r.id === rw.dataset.id; }));
@@ -479,6 +482,7 @@
           (pub(r) ? '<a class="ic-b" href="../clanek.html?s=' + encodeURIComponent(r.slug) + '" target="_blank" title="Zobrazit na webu" data-stop>' + ic('eye') + '</a>' : '') + '<button class="ic-b" data-del="' + r.id + '" title="Smazat"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>' + ic('chev', 'chev') + '</div></div>'; }).join('') ||
         empty('pen', 'Zatím žádné články. Klikněte na „Nový článek“ – otevře se editor, kde článek poskládáte z bloků jako ve WordPressu.')) + '</div>';
     var openEd = function (p) { HPeditor.open(p, { sb: sb, toast: toast, slugify: slugify, after: function () { V.blog().then(enter); } }); };
+    if (OPEN) { var op = rows.find(function (r) { return r.slug === OPEN; }); OPEN = null; if (op) setTimeout(function () { openEd(op); }, 350); }
     main.onclick = async function (e) {
       var ap = e.target.closest('[data-approve]');
       if (ap) { var rr = rows.find(function (r) { return r.id === ap.dataset.approve; }); if (rr && confirm('Schválit článek „' + rr.title + '“? Po schválení se zobrazí i na ostrém webu.')) { var sd = Object.assign({}, rr.seo || {}, { review: 'approved', approved_at: new Date().toISOString() }); chk(await sb.from('posts').update({ seo: sd }).eq('id', rr.id)); toast('Článek schválen'); V.blog().then(enter); } return; }

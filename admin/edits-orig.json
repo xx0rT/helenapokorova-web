@@ -1,4 +1,328 @@
 {
+"info": [
+{
+"g": "main",
+"k": "",
+"p": "index.html",
+"s": "",
+"t": "Chiropraxe koní a semináře s koňmi"
+},
+{
+"g": "main",
+"k": "",
+"p": "leceni-koni.html",
+"s": "",
+"t": "Léčení koní"
+},
+{
+"g": "main",
+"k": "",
+"p": "chiropraxe.html",
+"s": "",
+"t": "Veterinární chiropraxe a fyzioterapie koní"
+},
+{
+"g": "main",
+"k": "",
+"p": "seminare.html",
+"s": "",
+"t": "Semináře s koňmi"
+},
+{
+"g": "main",
+"k": "",
+"p": "online-knihy.html",
+"s": "",
+"t": "Online & Knihy"
+},
+{
+"g": "main",
+"k": "",
+"p": "o-mne.html",
+"s": "",
+"t": "O mně"
+},
+{
+"g": "main",
+"k": "",
+"p": "lektorky.html",
+"s": "",
+"t": "Certifikované lektorky seminářů s koňmi"
+},
+{
+"g": "main",
+"k": "",
+"p": "zpetne-vazby.html",
+"s": "",
+"t": "Zpětné vazby a recenze seminářů s koňmi"
+},
+{
+"g": "main",
+"k": "",
+"p": "kontakt.html",
+"s": "",
+"t": "Kontakt a objednání ošetření koně"
+},
+{
+"g": "sem",
+"k": "",
+"p": "asertivita-a-hranice.html",
+"s": "",
+"t": "Asertivita a hranice"
+},
+{
+"g": "sem",
+"k": "",
+"p": "harmonie-v-pohybu.html",
+"s": "",
+"t": "Harmonie v pohybu"
+},
+{
+"g": "sem",
+"k": "",
+"p": "komunikace-jeden-den.html",
+"s": "",
+"t": "Komunikace s koňmi"
+},
+{
+"g": "sem",
+"k": "",
+"p": "komunikace-s-konmi.html",
+"s": "",
+"t": "Komunikace s koňmi"
+},
+{
+"g": "sem",
+"k": "",
+"p": "kurz-pro-lektory.html",
+"s": "",
+"t": "Kurz pro lektory"
+},
+{
+"g": "sem",
+"k": "",
+"p": "pet-roli-pastevce.html",
+"s": "",
+"t": "5 rolí pastevce"
+},
+{
+"g": "sem",
+"k": "",
+"p": "pout-s-konem-2.html",
+"s": "",
+"t": "Pouť s koněm 2"
+},
+{
+"g": "sem",
+"k": "event",
+"p": "seminar-asertivita-a-hranice-2027-05-22.html",
+"s": "asertivita-a-hranice-2027-05-22",
+"t": "Asertivita a hranice"
+},
+{
+"g": "sem",
+"k": "event",
+"p": "seminar-na-prani.html",
+"s": "",
+"t": "Seminář s koňmi na přání ve Vaší stáji"
+},
+{
+"g": "sem",
+"k": "event",
+"p": "seminar-vedoma-fyzioterapie-koni-2027-04-10.html",
+"s": "vedoma-fyzioterapie-koni-2027-04-10",
+"t": "Vědomá fyzioterapie koní"
+},
+{
+"g": "sem",
+"k": "",
+"p": "somatopsychologie-uvolneni.html",
+"s": "",
+"t": "Uvolnění koně"
+},
+{
+"g": "sem",
+"k": "",
+"p": "vedoma-fyzioterapie-koni.html",
+"s": "",
+"t": "Vědomá fyzioterapie koní"
+},
+{
+"g": "shop",
+"k": "",
+"p": "ajurveda-test.html",
+"s": "",
+"t": "Jaký typ je Váš kůň podle ájurvédy? Online test zdarma"
+},
+{
+"g": "shop",
+"k": "product",
+"p": "kniha-ajurveda-pro-kone.html",
+"s": "ajurveda-pro-kone",
+"t": "Ájurvéda pro koně"
+},
+{
+"g": "shop",
+"k": "product",
+"p": "kniha-biotensegrita-v-praxi.html",
+"s": "biotensegrita-v-praxi",
+"t": "Biotensegrita v praxi"
+},
+{
+"g": "shop",
+"k": "product",
+"p": "kniha-dech-koni.html",
+"s": "dech-koni",
+"t": "Dech koně"
+},
+{
+"g": "shop",
+"k": "product",
+"p": "kniha-hranice-bez-sily.html",
+"s": "hranice-bez-sily",
+"t": "Hranice bez síly"
+},
+{
+"g": "shop",
+"k": "product",
+"p": "kniha-konskolidske-vztahy.html",
+"s": "konskolidske-vztahy",
+"t": "Koňskolidské vztahy"
+},
+{
+"g": "shop",
+"k": "product",
+"p": "kniha-kulhani-bez-pricin.html",
+"s": "kulhani-bez-pricin",
+"t": "Kulhání bez příčiny"
+},
+{
+"g": "shop",
+"k": "product",
+"p": "kniha-odmenuj-stedre.html",
+"s": "odmenuj-stedre",
+"t": "Odměňuj štědře"
+},
+{
+"g": "shop",
+"k": "product",
+"p": "kniha-pet-roli-pastevce.html",
+"s": "pet-roli-pastevce",
+"t": "Pět rolí pastevce"
+},
+{
+"g": "shop",
+"k": "product",
+"p": "kniha-somatopsychologie-koni.html",
+"s": "somatopsychologie-koni",
+"t": "Somatopsychologie koní"
+},
+{
+"g": "shop",
+"k": "product",
+"p": "kniha-vedoma-fyzioterapie-doma.html",
+"s": "vedoma-fyzioterapie-doma",
+"t": "Vědomá fyzioterapie doma"
+},
+{
+"g": "shop",
+"k": "product",
+"p": "kniha-zimni-pece-o-kone.html",
+"s": "zimni-pece-o-kone",
+"t": "Zimní péče o koně"
+},
+{
+"g": "shop",
+"k": "",
+"p": "obchod.html",
+"s": "",
+"t": "E-knihy o koních"
+},
+{
+"g": "shop",
+"k": "",
+"p": "publikace.html",
+"s": "",
+"t": "Publikace"
+},
+{
+"g": "shop",
+"k": "",
+"p": "testy.html",
+"s": "",
+"t": "Online testy pro majitele koní zdarma"
+},
+{
+"g": "blog",
+"k": "",
+"p": "blog.html",
+"s": "",
+"t": "Blog o koních"
+},
+{
+"g": "blog",
+"k": "",
+"p": "blog-biotensegrita.html",
+"s": "",
+"t": "Biotensegrita"
+},
+{
+"g": "blog",
+"k": "",
+"p": "blog-kulhani-z-demotivace.html",
+"s": "",
+"t": "Kulhání z demotivace"
+},
+{
+"g": "blog",
+"k": "",
+"p": "blog-odmenuj-stedre.html",
+"s": "",
+"t": "Odměňuj štědře"
+},
+{
+"g": "blog",
+"k": "post",
+"p": "clanek-proc-kun-kulha.html",
+"s": "proc-kun-kulha",
+"t": "Proč kůň kulhá, i když je zdravý"
+},
+{
+"g": "blog",
+"k": "post",
+"p": "clanek-test.html",
+"s": "test",
+"t": "test"
+},
+{
+"g": "other",
+"k": "",
+"p": "dekuji.html",
+"s": "",
+"t": "Děkuji za objednávku"
+},
+{
+"g": "other",
+"k": "",
+"p": "mapa-stranek.html",
+"s": "",
+"t": "Mapa stránek"
+},
+{
+"g": "other",
+"k": "",
+"p": "obchodni-podminky.html",
+"s": "",
+"t": "Obchodní podmínky"
+},
+{
+"g": "other",
+"k": "",
+"p": "ochrana-udaju.html",
+"s": "",
+"t": "Ochrana osobních údajů a cookies"
+}
+],
 "online": true,
 "orig": {},
 "orphans": [],
@@ -12,12 +336,43 @@
 "lektorky.html",
 "zpetne-vazby.html",
 "kontakt.html",
+"asertivita-a-hranice.html",
+"harmonie-v-pohybu.html",
+"komunikace-jeden-den.html",
+"komunikace-s-konmi.html",
+"kurz-pro-lektory.html",
+"pet-roli-pastevce.html",
+"pout-s-konem-2.html",
+"seminar-asertivita-a-hranice-2027-05-22.html",
+"seminar-na-prani.html",
+"seminar-vedoma-fyzioterapie-koni-2027-04-10.html",
+"somatopsychologie-uvolneni.html",
+"vedoma-fyzioterapie-koni.html",
+"ajurveda-test.html",
+"kniha-ajurveda-pro-kone.html",
+"kniha-biotensegrita-v-praxi.html",
+"kniha-dech-koni.html",
+"kniha-hranice-bez-sily.html",
+"kniha-konskolidske-vztahy.html",
+"kniha-kulhani-bez-pricin.html",
+"kniha-odmenuj-stedre.html",
+"kniha-pet-roli-pastevce.html",
+"kniha-somatopsychologie-koni.html",
+"kniha-vedoma-fyzioterapie-doma.html",
+"kniha-zimni-pece-o-kone.html",
 "obchod.html",
 "publikace.html",
 "testy.html",
-"seminar-asertivita-a-hranice-2027-05-22.html",
-"seminar-na-prani.html",
-"seminar-vedoma-fyzioterapie-koni-2027-04-10.html"
+"blog.html",
+"blog-biotensegrita.html",
+"blog-kulhani-z-demotivace.html",
+"blog-odmenuj-stedre.html",
+"clanek-proc-kun-kulha.html",
+"clanek-test.html",
+"dekuji.html",
+"mapa-stranek.html",
+"obchodni-podminky.html",
+"ochrana-udaju.html"
 ],
 "source": "s"
 }

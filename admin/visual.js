@@ -1,28 +1,43 @@
-/* Vizuální editor webu Heleny Pokorové – „klikni a uprav“.
-   Plátno se všemi hlavními stránkami (iframy ze stejné domény), zoom/posun jako ve Figmě, úprava textů a obrázků přímo na stránce.
+/* Vizuální editor webu Heleny Pokorové – „klikni a uprav“ (v2, 21. 12. 2026).
+   Plátno se všemi stránkami webu (iframy ze stejné domény), zoom/posun jako ve Figmě, úprava textů, obrázků, pozadí sekcí a SEO přímo na stránce.
+   – stránky se načítají líně: živé jsou jen ty, které jsou vidět (max MAX_LIVE), ostatní jsou šedé obdélníky s názvem
+   – kostra webu (menu, podmenu, patička) má kotvy gt:/gi: → úprava se uloží s page='*' a platí na všech stránkách
+   – obsah z jiných sekcí administrace (data-hpdyn) je šedý se štítkem a odkazem
    Úpravy: Supabase page_edits (zápis jen admin přes RLS); dokud migrace není aplikovaná, záložně settings „pe|stránka|druh|kotva“.
-   Kotvy data-e="t:…/i:…" přidává po buildu web/edits.py, ten úpravy taky natrvalo zapéká. */
+   Kotvy data-e přidává po buildu web/edits.py, ten úpravy taky natrvalo zapéká. */
 (function () {
   'use strict';
   var sb = supabase.createClient(HP.url, HP.key);
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var E = window.HPEdits;
-  var W = 1440, H0 = 900, GAP = 220, COLS = 4, EDIT_Z = 0.28, MAXH = 24000;
+  var W = 1440, H0 = 900, GAP = 200, COLS = 5, EDIT_Z = 0.28, LOAD_Z = 0.09, MAX_LIVE = 5, MAXH = 30000, GH = 150;
   var media = function (p) { return HP.url + '/storage/v1/object/public/media/' + p; };
   var NAMES = { 'index.html': 'Úvod', 'leceni-koni.html': 'Léčení koní', 'chiropraxe.html': 'Chiropraxe', 'seminare.html': 'Semináře', 'online-knihy.html': 'Online & Knihy',
-    'o-mne.html': 'O mně', 'lektorky.html': 'Lektorky', 'zpetne-vazby.html': 'Zpětné vazby', 'kontakt.html': 'Kontakt', 'obchod.html': 'Obchod', 'publikace.html': 'Publikace', 'testy.html': 'Testy' };
+    'o-mne.html': 'O mně', 'lektorky.html': 'Lektorky', 'zpetne-vazby.html': 'Zpětné vazby', 'kontakt.html': 'Kontakt', 'obchod.html': 'Obchod', 'publikace.html': 'Publikace', 'testy.html': 'Testy',
+    'blog.html': 'Blog – výpis článků', 'dekuji.html': 'Děkuji (po zaplacení)', '404.html': 'Stránka nenalezena (404)', 'obchodni-podminky.html': 'Obchodní podmínky', 'ochrana-udaju.html': 'Ochrana osobních údajů (GDPR)',
+    'mapa-stranek.html': 'Mapa stránek', 'ajurveda-test.html': 'Ájurvéda – online test' };
+  var GROUPS = [['main', 'Hlavní stránky'], ['sem', 'Semináře'], ['shop', 'Obchod a e-knihy'], ['blog', 'Blog a články'], ['other', 'Ostatní']];
+  // obsah spravovaný jinde v administraci: [název sekce, odkaz, co tam je]
+  var DYN = { produkty: ['Produkty', 'index.html#produkty', 'Název, popis, cena a obálka e-knihy'], terminy: ['Semináře', 'index.html#terminy', 'Termíny, ceny a rezervace'],
+    blog: ['Blog', 'index.html#blog', 'Text článku a jeho nadpis'], test: ['Online testy', 'index.html#test', 'Otázky a výsledky testu'],
+    kontakt: ['Nastavení → Kontakt', '#kontakt', 'Telefon a e-mail – změníte je tady v editoru vlevo dole (Kontakt) nebo v Nastavení'], newsletter: ['Nastavení → Newsletter', 'index.html#nastaveni', 'Nadpis a text přihlášky k odběru novinek'] };
   var IC = {
     text: '<svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></svg>', image: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20 16l-5-5-8 8"/></svg>',
     link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>', info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.2"/></svg>',
-    up: '<svg viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 19h14"/></svg>', back: '<svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2"/></svg>'
+    up: '<svg viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 19h14"/></svg>', back: '<svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2"/></svg>',
+    meta: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>', bg: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 15l5-5 4 4 3-3 5 5"/></svg>',
+    globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/></svg>',
+    ext: '<svg viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5"/></svg>'
   };
 
-  var BASE = '../', STORE = 't', UID = null, STATE = { pages: [], orig: {}, orphans: [] };
-  var boards = [], byPage = {}, saved = {}, pending = {}, view = { x: 40, y: 80, z: .1 }, cur = null;
-  var vp, world, hl, tb, side, editing = null, imgSel = null, spaceDown = false;
+  var BASE = '../', STORE = 't', UID = null, STATE = { pages: [], info: [], orig: {}, orphans: [] }, INFO = {}, SET = {};
+  var boards = [], byPage = {}, saved = {}, pending = {}, view = { x: 40, y: 80, z: .1 }, cur = null, panel = null;
+  var vp, world, hl, tb, side, sbar, editing = null, imgSel = null, spaceDown = false, gestureT = 0, live = [];
   var K = function (page, kind, anchor) { return page + '|' + kind + '|' + anchor; };
+  var isG = function (a) { return /^g[ti]:/.test(a || ''); };
+  var pk = function (b, a) { return isG(a) ? '*' : b.page; };   // klíč stránky pro úpravu (globální prvky = '*')
 
   // ---------- drobnosti ----------
   function toast(m, bad) {
@@ -34,7 +49,11 @@
   var short = function (s, n) { s = plain(s); n = n || 60; return s.length > n ? s.slice(0, n - 1) + '…' : s; };
   var when = function (s) { return s ? new Date(s).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; };
   var slug = function (s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'foto'; };
-  var pname = function (p) { var b = byPage[p]; return NAMES[p] || (b && b.title) || p.replace(/\.html$/, ''); };
+  var pname = function (p) { if (p === '*') return 'Celý web (menu a patička)'; var i = INFO[p]; return NAMES[p] || (i && i.t) || p.replace(/\.html$/, ''); };
+  var fold = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+  var debounce = function (fn, ms) { var t; return function () { clearTimeout(t); t = setTimeout(fn, ms); }; };
+  var hcache = {}; try { hcache = JSON.parse(localStorage.getItem('hpv-h') || '{}'); } catch (x) {}
+  var saveH = debounce(function () { try { localStorage.setItem('hpv-h', JSON.stringify(hcache)); } catch (x) {} }, 800);
 
   // ---------- start ----------
   if (innerWidth < 1000) { $('#small').hidden = false; return; }
@@ -44,13 +63,15 @@
     var adm = await sb.rpc('is_admin');
     if (!adm.data) { await sb.auth.signOut(); return showLogin('Tento účet nemá přístup do administrace.'); }
     UID = s.user.id; $('#login').hidden = true; $('#app').hidden = false;
-    vp = $('#vp'); world = $('#world'); hl = $('#hl'); tb = $('#tb'); side = $('#side');
-    var r = await Promise.all([detectBase(), detectStore(), fetch('edits-orig.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })]);
+    vp = $('#vp'); world = $('#world'); hl = $('#hl'); tb = $('#tb'); side = $('#side'); sbar = $('#sbar');
+    var r = await Promise.all([detectBase(), detectStore(), fetch('edits-orig.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }), loadSettings()]);
     if (r[2]) STATE = r[2];
+    (STATE.info || []).forEach(function (i) { INFO[i.p] = i; });
     var pages = (STATE.pages && STATE.pages.length) ? STATE.pages : Object.keys(NAMES);
     await loadSaved();
-    pages.forEach(addBoard); layout(); fit(true); bindCanvas(); renderSide(); renderList();
-    loadQueue();
+    pages.forEach(addBoard); layout(); bindCanvas(); renderList(); renderSide();
+    var start = byPage[(location.hash.match(/p=([\w.-]+)/) || [])[1]] || byPage['index.html'] || boards[0];
+    focusBoard(start, 0, true);
     window.addEventListener('beforeunload', function (e) { if (Object.keys(pending).length || editing) { e.preventDefault(); e.returnValue = ''; } });
   }
   function showLogin(msg) { $('#app').hidden = true; $('#login').hidden = false; $('.err').textContent = msg || ''; }
@@ -79,70 +100,128 @@
       q.data.forEach(function (x) { var v = x.value; v.id = x.key; saved[K(v.page, v.kind, v.anchor)] = v; });
     }
   }
+  async function loadSettings() {
+    var r = await sb.from('settings').select('key,value').in('key', ['contact', 'announce']);
+    (r.data || []).forEach(function (x) { SET[x.key] = x.value || {}; });
+    SET.contact = SET.contact || {}; SET.announce = SET.announce || {};
+  }
 
   // ---------- plátno ----------
   function addBoard(page, i) {
     var el = document.createElement('div'); el.className = 'ab'; el.dataset.page = page;
-    el.innerHTML = '<div class="ab-h"><b>' + esc(pname(page)) + '</b><small>' + esc(page) + '</small></div><div class="ab-f"><div class="ab-w">Načítám…</div><div class="ab-sh" title="Dvojklikem přiblížíte"></div></div>';
+    var inf = INFO[page] || {};
+    el.innerHTML = '<div class="ab-h"><b>' + esc(pname(page)) + '</b><small>' + esc(page) + '</small></div><div class="ab-f"><div class="ab-ph"><div><b>' + esc(pname(page)) + '</b><small>' + esc((GROUPS.find(function (g) { return g[0] === inf.g; }) || ['', ''])[1]) + '</small><i></i><i></i><i></i><span class="ab-ld">Načítám…</span></div></div><div class="ab-sh" title="Dvojklikem přiblížíte"></div></div>';
     world.appendChild(el);
-    var b = { page: page, i: i, el: el, frame: $('.ab-f', el), h: H0, x: 0, y: 0, doc: null, win: null, raw: {}, ready: false };
+    var b = { page: page, i: i, g: inf.g || 'other', el: el, frame: $('.ab-f', el), h: hcache[page] || 3600, x: 0, y: 0, doc: null, win: null, raw: null, ready: false, loading: false, used: 0 };
     boards.push(b); byPage[page] = b;
     $('.ab-sh', el).addEventListener('dblclick', function (e) { e.stopPropagation(); focusBoard(b); });
     $('.ab-sh', el).addEventListener('click', function () { select(b); });
   }
+  var labels = {};
   function layout() {
+    var anchor = cur && cur.y != null ? { b: cur, y: cur.y } : null;
     var y = 0;
-    for (var r = 0; r * COLS < boards.length; r++) {
-      var row = boards.slice(r * COLS, r * COLS + COLS), mh = 0;
-      row.forEach(function (b, c) { b.x = c * (W + GAP); b.y = y; b.el.style.left = b.x + 'px'; b.el.style.top = b.y + 'px'; b.frame.style.height = b.h + 'px'; mh = Math.max(mh, b.h); });
-      y += mh + GAP * 1.6;
-    }
+    GROUPS.forEach(function (g) {
+      var bs = boards.filter(function (b) { return b.g === g[0]; }); if (!bs.length) return;
+      var lb = labels[g[0]]; if (!lb) { lb = labels[g[0]] = document.createElement('div'); lb.className = 'grp'; world.appendChild(lb); }
+      lb.innerHTML = '<b>' + esc(g[1]) + '</b><small>' + bs.length + ' ' + (bs.length === 1 ? 'stránka' : bs.length < 5 ? 'stránky' : 'stránek') + '</small>';
+      lb.style.top = y + 'px'; y += GH;
+      for (var r = 0; r * COLS < bs.length; r++) {
+        var row = bs.slice(r * COLS, r * COLS + COLS), mh = 0;
+        row.forEach(function (b, c) { b.x = c * (W + GAP); b.y = y; b.el.style.left = b.x + 'px'; b.el.style.top = b.y + 'px'; b.frame.style.height = b.h + 'px'; mh = Math.max(mh, b.h); });
+        y += mh + GAP * 1.3;
+      }
+      y += GAP;
+    });
+    if (anchor && anchor.b.y !== anchor.y && !anim) { view.y -= (anchor.b.y - anchor.y) * view.z; }
+    apply();
   }
   function apply() {
+    clampView();
     world.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.z + ')';
     world.style.setProperty('--z', view.z);
     $('#zval').textContent = Math.round(view.z * 100) + ' %';
     var ed = view.z >= EDIT_Z; vp.classList.toggle('edit', ed); world.classList.toggle('far', view.z < .15);
-    $('#hint').textContent = ed ? 'Klikněte na text nebo obrázek, který chcete změnit' : 'Dvojklikem na stránku ji přiblížíte';
+    $('#hint').textContent = ed ? 'Klikněte na text nebo obrázek. Posun: kolečko, posuvník vpravo nebo tažení myší' : 'Dvojklikem na stránku ji přiblížíte';
     if (!ed) hideHl();
-    placeTb(); placeHl();
+    placeTb(); placeHl(); placeSbar(); schedule();
   }
   function bounds() {
     var w = 0, h = 0; boards.forEach(function (b) { w = Math.max(w, b.x + W); h = Math.max(h, b.y + b.h); }); return { w: w, h: h };
   }
-  function animTo(x, y, z, instant) {
-    if (instant) { view.x = x; view.y = y; view.z = z; apply(); return; }
-    gsap.to(view, { x: x, y: y, z: z, duration: .7, ease: 'expo.out', onUpdate: apply });
+  function clampView() {   // nedovolit „uletět“ z plátna do prázdna
+    if (!vp) return; var r = vp.getBoundingClientRect(), bb = bounds(), z = view.z;
+    var c = function (v, lo, hi) { return lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)); };
+    view.x = c(view.x, r.width * .35 - bb.w * z, r.width * .65);
+    view.y = c(view.y, r.height * .4 - bb.h * z, r.height * .6);
   }
+  var anim = null;
+  function animTo(x, y, z, instant) {   // x může být funkce → cíl se počítá v každém snímku (stránky se během přesunu přeměřují a posouvají)
+    gsap.killTweensOf(view); if (anim) { anim.kill(); anim = null; }
+    var tgt = typeof x === 'function' ? x : function () { return { x: x, y: y, z: z }; };
+    if (instant) { var t0 = tgt(); view.x = t0.x; view.y = t0.y; view.z = t0.z; apply(); return; }
+    var s0 = { x: view.x, y: view.y, z: view.z }, pr = { t: 0 };
+    anim = gsap.to(pr, { t: 1, duration: .7, ease: 'expo.out', onUpdate: function () { var t = tgt(), k = pr.t; view.z = s0.z + (t.z - s0.z) * k; view.x = s0.x + (t.x - s0.x) * k; view.y = s0.y + (t.y - s0.y) * k; apply(); }, onComplete: function () { anim = null; } });
+  }
+  function stopAnim() { gsap.killTweensOf(view); if (anim) { anim.kill(); anim = null; } }
   function fit(instant) {
-    var r = vp.getBoundingClientRect(), bb = bounds(), z = Math.min((r.width - 80) / bb.w, (r.height - 120) / Math.min(bb.h, 9000), .3);
-    z = Math.max(.03, z); animTo((r.width - bb.w * z) / 2, 70, z, instant);
+    var r = vp.getBoundingClientRect(), bb = bounds(), z = Math.min((r.width - 80) / bb.w, (r.height - 120) / Math.min(bb.h, 60000), .3);
+    z = Math.max(.012, z); animTo((r.width - bb.w * z) / 2, 60, z, instant);
   }
-  function focusBoard(b, top) {
-    var r = vp.getBoundingClientRect(), z = Math.min(1, (r.width - 64) / W);
-    select(b); animTo((r.width - W * z) / 2 - b.x * z, 40 - (b.y + (top || 0)) * z, z);
+  function focusBoard(b, top, instant) {
+    if (!b) return; var r = vp.getBoundingClientRect(), z = Math.min(1, (r.width - 80) / W);
+    select(b); animTo(function () { return { x: (r.width - W * z) / 2 - b.x * z, y: 46 - (b.y + (top || 0)) * z, z: z }; }, 0, 0, instant);
   }
   function zoomAt(f, cx, cy) {
-    var z = Math.min(2, Math.max(.03, view.z * f)); f = z / view.z;
+    stopAnim();
+    var z = Math.min(2, Math.max(.012, view.z * f)); f = z / view.z;
     view.x = cx - (cx - view.x) * f; view.y = cy - (cy - view.y) * f; view.z = z; apply();
   }
   function select(b) {
+    if (cur === b) return;
     cur = b; boards.forEach(function (x) { x.el.classList.toggle('on', x === b); });
-    $$('#plist button').forEach(function (x) { x.classList.toggle('on', x.dataset.page === (b && b.page)); });
-    renderSide();
+    $$('#plist button[data-page]').forEach(function (x) { x.classList.toggle('on', x.dataset.page === (b && b.page)); });
+    if (b && !b.raw) fetchRaw(b).then(function () { if (cur === b && !editing && !imgSel) renderSide(); }).catch(function () {});
+    if (!editing && !imgSel) { panel = null; renderSide(); }
   }
+  // stránka uprostřed obrazovky = aktuální (pravý panel, posuvník)
+  var autoSel = debounce(function () {
+    if (view.z < EDIT_Z || editing || imgSel) return;
+    var r = vp.getBoundingClientRect(), cx = (r.width / 2 - view.x) / view.z, cy = (r.height / 2 - view.y) / view.z;
+    var b = boards.find(function (b) { return cx >= b.x && cx <= b.x + W && cy >= b.y - 200 && cy <= b.y + b.h + 200; });
+    if (b && b !== cur) select(b);
+  }, 250);
+  // kolečko: deltaMode řádky/stránky → pixely (Firefox, myši s „řádkovým“ kolečkem)
+  function delta(e) { var k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? vp.clientHeight : 1; return { x: e.deltaX * k, y: e.deltaY * k }; }
   function onWheel(e, ox, oy) {   // ox/oy = poloha kurzoru v plátně
     e.preventDefault();
-    if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0025) * (e.ctrlKey && Math.abs(e.deltaY) < 50 ? 4 : 1)), ox, oy);
-    else { view.x -= e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX; view.y -= e.shiftKey && !e.deltaX ? 0 : e.deltaY; apply(); }
+    var d = delta(e);
+    if (e.ctrlKey || e.metaKey) {   // Ctrl+kolečko a sevření prstů na touchpadu (Chrome/Firefox posílají ctrlKey)
+      if (Date.now() - gestureT < 300) return;   // Safari už zoomuje přes gesture* události
+      zoomAt(Math.exp(-d.y * .0025 * (e.ctrlKey && Math.abs(d.y) < 50 ? 4 : 1)), ox, oy);
+    } else {
+      stopAnim();
+      var dx = e.shiftKey && !d.x ? d.y : d.x, dy = e.shiftKey && !d.x ? 0 : d.y;
+      view.x -= dx; view.y -= dy; apply(); autoSel();
+    }
   }
+  function gestures(target, toVp) {   // Safari na Macu: sevření prstů = gesturestart/change (bez wheel)
+    var last = 1;
+    target.addEventListener('gesturestart', function (e) { e.preventDefault(); last = 1; gestureT = Date.now(); }, { passive: false });
+    target.addEventListener('gesturechange', function (e) { e.preventDefault(); gestureT = Date.now(); var p = toVp(e); zoomAt(e.scale / last, p.x, p.y); last = e.scale; }, { passive: false });
+    target.addEventListener('gestureend', function (e) { e.preventDefault(); gestureT = Date.now(); }, { passive: false });
+  }
+  function scrollBy(dy) { stopAnim(); var t = { y: view.y }; gsap.to(t, { y: view.y - dy, duration: .35, ease: 'power2.out', onUpdate: function () { view.y = t.y; apply(); autoSel(); } }); }
   function bindCanvas() {
-    vp.addEventListener('wheel', function (e) { var r = vp.getBoundingClientRect(); onWheel(e, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    vp.addEventListener('wheel', function (e) { if (e.target.closest('.vx-sb')) return; var r = vp.getBoundingClientRect(); onWheel(e, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    gestures(vp, function (e) { var r = vp.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; });
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });   // Safari: nezvětšovat celou administraci
     var drag = null;
     vp.addEventListener('pointerdown', function (e) {
-      if (e.target.closest('.vx-tb')) return;
+      if (e.target.closest('.vx-tb, .vx-sb')) return;
       var onBoard = e.target.closest('.ab-sh');
       if (e.button === 1 || spaceDown || (!onBoard && e.button === 0) || (onBoard && view.z < EDIT_Z && e.button === 0)) {
+        stopAnim();
         drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false }; vp.setPointerCapture(e.pointerId); vp.classList.add('panning');
         if (!onBoard && !spaceDown) { finishText(); }
       }
@@ -150,7 +229,7 @@
     vp.addEventListener('pointermove', function (e) {
       if (!drag) return; var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
-      view.x = drag.vx + dx; view.y = drag.vy + dy; apply();
+      view.x = drag.vx + dx; view.y = drag.vy + dy; apply(); autoSel();
     });
     var end = function () { if (drag) { vp.classList.remove('panning'); drag = null; } };
     vp.addEventListener('pointerup', end); vp.addEventListener('pointercancel', end);
@@ -161,7 +240,9 @@
     document.addEventListener('keydown', keys); window.addEventListener('keyup', keyup);
     window.addEventListener('resize', function () { apply(); });
     $('#save').onclick = save; $('#discard').onclick = discard;
-    bindToolbar();
+    $('#pq').addEventListener('input', renderList);
+    $$('[data-site]').forEach(function (x) { x.onclick = function () { finishText(); imgSel && imgCancel(); panel = x.dataset.site; renderSide(); }; });
+    bindToolbar(); bindSbar();
   }
   function keys(e) {
     var t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
@@ -170,46 +251,133 @@
       var r = vp.getBoundingClientRect();
       if (e.key === '0') { e.preventDefault(); fit(); } else if (e.key === '=' || e.key === '+') { e.preventDefault(); zoomAt(1.25, r.width / 2, r.height / 2); } else if (e.key === '-') { e.preventDefault(); zoomAt(.8, r.width / 2, r.height / 2); }
       else if (e.key === 's') { e.preventDefault(); save(); }
+      return;
     }
-    if (e.key === 'Escape' && !editing && imgSel) { imgSel = null; hideHl(); renderSide(); }
+    if (!typing && !editing) {   // klávesnice: šipky, PageUp/PageDown, Home/End posouvají stránkou
+      var h = vp.clientHeight;
+      var m = { ArrowDown: 80, ArrowUp: -80, PageDown: h * .85, PageUp: -h * .85 }[e.key];
+      if (m) { e.preventDefault(); scrollBy(m); return; }
+      if ((e.key === 'Home' || e.key === 'End') && cur) { e.preventDefault(); toEdge(e.key === 'End'); return; }
+    }
+    if (e.key === 'Escape' && !editing && (imgSel || panel)) { if (imgSel) imgCancel(); panel = null; hideHl(); renderSide(); }
   }
   function keyup(e) { if (e.key === ' ') { spaceDown = false; vp.classList.remove('pan'); } }
-
-  function renderList() {
-    $('#plist').innerHTML = boards.map(function (b) {
-      var n = Object.keys(saved).filter(function (k) { return k.indexOf(b.page + '|') === 0; }).length + Object.keys(pending).filter(function (k) { return k.indexOf(b.page + '|') === 0; }).length;
-      return '<button type="button" data-page="' + esc(b.page) + '" class="' + (b.ready ? 'ld' : '') + (cur === b ? ' on' : '') + '"><i></i><span>' + esc(pname(b.page)) + '</span>' + (n ? '<em>' + n + '</em>' : '') + '</button>';
-    }).join('');
-    $$('#plist button').forEach(function (x) { x.onclick = function () { finishText(); focusBoard(byPage[x.dataset.page]); }; });
+  function toEdge(bottom) {
+    if (!cur) return; var vh = vp.clientHeight, b = cur;
+    animTo(function () { return { x: view.x, y: bottom ? -(b.y + b.h) * view.z + vh - 30 : -b.y * view.z + 46, z: view.z }; });
   }
 
-  // ---------- načítání stránek (postupně, šetří paměť) ----------
-  function loadQueue() {
-    var q = boards.slice(), active = 0, done = 0;
-    var next = function () {
-      while (active < 2 && q.length) {
-        var b = q.shift(); active++;
-        loadBoard(b).catch(function (e) { console.error('Stránka ' + b.page + ': ' + e); b.failed = true; var w = $('.ab-w', b.el); if (w) w.textContent = 'Stránku se nepodařilo načíst – obnovte prosím editor'; })
-          .then(function () { active--; done++; $('#load').lastChild.textContent = done < boards.length ? 'Načítám stránky… ' + done + '/' + boards.length : ''; if (done >= boards.length) gsap.to('#load', { autoAlpha: 0, duration: .4 }); next(); });
-      }
-    };
-    next();
+  // ---------- posuvník aktuální stránky (vpravo na plátně) ----------
+  function sbGeom() {
+    if (!cur || view.z < EDIT_Z) return null;
+    var vh = vp.clientHeight, z = view.z, ph = cur.h * z, top = -view.y - cur.y * z;   // kolik px stránky je nad horním okrajem
+    if (ph <= vh * 1.05) return null;
+    var tr = vh - 24, th = Math.max(40, tr * vh / ph), max = ph - vh, ratio = Math.min(1, Math.max(0, top / max));
+    return { tr: tr, th: th, pos: ratio * (tr - th), max: max, ratio: ratio };
+  }
+  function placeSbar() {
+    if (!sbar) return; var g = sbGeom();
+    sbar.hidden = !g; $('#ends').hidden = !g; if (!g) return;
+    var th = $('i', sbar); th.style.height = g.th + 'px'; th.style.transform = 'translateY(' + g.pos + 'px)';
+    sbar.title = pname(cur.page) + ' – ' + Math.round(g.ratio * 100) + ' %';
+  }
+  function bindSbar() {
+    var th = $('i', sbar), d = null;
+    th.addEventListener('pointerdown', function (e) { var g = sbGeom(); if (!g) return; e.preventDefault(); e.stopPropagation(); stopAnim(); d = { y: e.clientY, pos: g.pos, g: g }; th.setPointerCapture(e.pointerId); sbar.classList.add('on'); });
+    th.addEventListener('pointermove', function (e) { if (!d) return; var p = Math.min(d.g.tr - d.g.th, Math.max(0, d.pos + e.clientY - d.y)), ratio = p / (d.g.tr - d.g.th);
+      view.y = -(cur.y * view.z) - ratio * d.g.max; apply(); });
+    var up = function () { d = null; sbar.classList.remove('on'); };
+    th.addEventListener('pointerup', up); th.addEventListener('pointercancel', up);
+    sbar.addEventListener('pointerdown', function (e) { if (e.target !== sbar) return; var g = sbGeom(); if (!g) return; var r = sbar.getBoundingClientRect(); scrollBy((e.clientY - r.top < g.pos ? -1 : 1) * vp.clientHeight * .85); });
+    sbar.addEventListener('wheel', function (e) { e.preventDefault(); var d0 = delta(e); view.y -= d0.y; apply(); }, { passive: false });
+    $('#toTop').onclick = function () { toEdge(false); }; $('#toEnd').onclick = function () { toEdge(true); };
+  }
+
+  // ---------- seznam stránek (skupiny + hledání) ----------
+  function renderList() {
+    var q = fold($('#pq').value.trim()), html = '';
+    var cnt = function (p) { var n = 0; [saved, pending].forEach(function (o) { Object.keys(o).forEach(function (k) { if (k.indexOf(p + '|') === 0) n++; }); }); return n; };
+    GROUPS.forEach(function (g) {
+      var bs = boards.filter(function (b) { return b.g === g[0] && (!q || fold(pname(b.page) + ' ' + b.page).indexOf(q) >= 0); });
+      if (!bs.length) return;
+      html += '<details class="vx-grp" data-g="' + g[0] + '"' + (q || openG[g[0]] || (openG[g[0]] == null && (g[0] === 'main' || (cur && cur.g === g[0]))) ? ' open' : '') + '><summary>' + esc(g[1]) + '<small>' + bs.length + '</small></summary>' + bs.map(function (b) {
+        var n = cnt(b.page);
+        return '<button type="button" data-page="' + esc(b.page) + '" class="' + (b.ready ? 'ld' : '') + (cur === b ? ' on' : '') + '" title="' + esc(b.page) + '"><i></i><span>' + esc(pname(b.page)) + '</span>' + (n ? '<em>' + n + '</em>' : '') + '</button>';
+      }).join('') + '</details>';
+    });
+    var gn = cnt('*');
+    $('#plist').innerHTML = html || '<p class="vx-none">Nic nenalezeno.</p>';
+    $('#gcnt').textContent = gn ? gn : ''; $('#gcnt').hidden = !gn;
+    $$('#plist button').forEach(function (x) { x.onclick = function () { finishText(); focusBoard(byPage[x.dataset.page]); }; });
+    $$('#plist details').forEach(function (x) { x.addEventListener('toggle', function () { if (!$('#pq').value) openG[x.dataset.g] = x.open; }); });
+  }
+  var openG = {};
+  function markList() { $$('#plist button[data-page]').forEach(function (x) { var b = byPage[x.dataset.page]; x.classList.toggle('ld', !!(b && b.ready)); }); }
+
+  // ---------- líné načítání: živé iframy jen u viditelných stránek ----------
+  var schedule = debounce(tick, 160), queue = [], active = 0;
+  function visibleBoards(margin) {
+    var r = vp.getBoundingClientRect(), z = view.z, m = margin || 0;
+    var x0 = (-view.x - r.width * m) / z, x1 = (r.width * (1 + m) - view.x) / z, y0 = (-view.y - r.height * m) / z, y1 = (r.height * (1 + m) - view.y) / z;
+    return boards.filter(function (b) { return b.x < x1 && b.x + W > x0 && b.y < y1 && b.y + b.h > y0; });
+  }
+  function tick() {
+    if (!vp) return;
+    var r = vp.getBoundingClientRect(), cx = (r.width / 2 - view.x) / view.z, cy = (r.height / 2 - view.y) / view.z;
+    var vis = view.z >= LOAD_Z ? visibleBoards(.25) : (cur && view.z >= LOAD_Z / 2 ? [cur] : []);
+    vis.sort(function (a, b) { var da = Math.hypot(a.x + W / 2 - cx, Math.max(0, a.y - cy, cy - a.y - a.h)), db = Math.hypot(b.x + W / 2 - cx, Math.max(0, b.y - cy, cy - b.y - b.h)); return da - db; });
+    vis = vis.slice(0, MAX_LIVE);
+    var now = Date.now(); vis.forEach(function (b) { b.used = now; });
+    queue = vis.filter(function (b) { return !b.iframe && !b.loading; });
+    pump();
+    // uvolnit paměť: odstranit iframy, které nejsou vidět (kromě rozpracované stránky)
+    var keep = function (b) { return vis.indexOf(b) >= 0 || b === cur || (editing && editing.b === b) || (imgSel && imgSel.b === b) || b.loading; };
+    var alive = boards.filter(function (b) { return b.iframe; });
+    if (alive.length > MAX_LIVE) alive.filter(function (b) { return !keep(b); }).sort(function (a, b) { return a.used - b.used; }).slice(0, alive.length - MAX_LIVE).forEach(unloadBoard);
+    $('#load').style.visibility = boards.some(function (b) { return b.loading; }) ? 'visible' : 'hidden';
+  }
+  function pump() {
+    while (active < 2 && queue.length) {
+      var b = queue.shift(); if (b.iframe || b.loading) continue;
+      active++;
+      (function (b) {
+        loadBoard(b).catch(function (e) { console.error('Stránka ' + b.page + ': ' + e); b.failed = true; var w = $('.ab-ld', b.el); if (w) w.textContent = 'Stránku se nepodařilo načíst – zkuste ji znovu otevřít'; })
+          .then(function () { active--; pump(); $('#load').style.visibility = boards.some(function (x) { return x.loading; }) ? 'visible' : 'hidden'; });
+      })(b);
+    }
+  }
+  function unloadBoard(b) {
+    if (!b.iframe) return;
+    try { if (b.ro) b.ro.disconnect(); } catch (x) {}
+    b.iframe.remove(); b.iframe = null; b.doc = null; b.win = null; b.ready = false; b.el.classList.remove('live');
+    if (hlCur && hlCur.b === b) hideHl();
+    markList();
+  }
+  function fetchRaw(b) {
+    if (b.rawP) return b.rawP;
+    b.rawP = fetch(BASE + b.page, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) { b.raw = parseRaw(t); return b.raw; }).catch(function (e) { b.rawP = null; throw e; });
+    return b.rawP;
   }
   function loadBoard(b) {
+    b.loading = true; b.el.classList.add('loading');
     return new Promise(function (ok, bad) {
-      var f = document.createElement('iframe'); f.title = pname(b.page); f.setAttribute('loading', 'eager'); f.style.height = H0 + 'px';
-      var raw = fetch(BASE + b.page, { cache: 'no-cache' }).then(function (r) { return r.text(); });
+      var f = document.createElement('iframe'); f.title = pname(b.page); f.setAttribute('loading', 'eager'); f.style.height = H0 + 'px'; f.setAttribute('tabindex', '-1');
+      var raw = fetchRaw(b);
       var to = setTimeout(function () { bad(new Error('timeout')); }, 30000);
       f.onload = function () {
         clearTimeout(to);
-        raw.then(function (txt) { b.raw = parseRaw(txt); return setup(b, f); }).then(ok, bad);
+        if (b.iframe !== f) return ok();   // mezitím uvolněno
+        raw.then(function () { return setup(b, f); }).then(ok, bad);
       };
       f.src = BASE + b.page + '?hpedit=1'; b.frame.insertBefore(f, b.frame.firstChild); b.iframe = f;
-    });
+    }).then(function () { b.loading = false; b.el.classList.remove('loading'); }, function (e) { b.loading = false; b.el.classList.remove('loading'); unloadBoard(b); throw e; });
   }
   function parseRaw(txt) {   // čistý (neanimovaný) obsah prvků přesně tak, jak je v HTML na webu
     var d = new DOMParser().parseFromString(txt, 'text/html'), m = {};
-    $$('[data-e]', d).forEach(function (el) { m[el.getAttribute('data-e')] = el.tagName === 'IMG' ? { src: el.getAttribute('src'), alt: el.getAttribute('alt') || '' } : { h: el.innerHTML, href: el.getAttribute('href') }; });
+    $$('[data-e]', d).forEach(function (el) { var a = el.getAttribute('data-e'); if (m[a]) return;
+      m[a] = el.tagName === 'IMG' ? { src: el.getAttribute('src'), alt: el.getAttribute('alt') || '' } : /^b:/.test(a) ? { style: el.getAttribute('style') || '' } : { h: el.innerHTML, href: el.getAttribute('href') }; });
+    var ds = d.querySelector('meta[name="description"]');
+    m['meta:title'] = { h: d.title || '' }; m['meta:desc'] = { h: ds ? ds.getAttribute('content') || '' : '' };
     return m;
   }
   function freeze(win) {   // zastaví animace (GSAP/ScrollTrigger) a nechá vše v konečném stavu
@@ -234,65 +402,117 @@
     fix.forEach(function (x) { try { $$(x[0], doc).forEach(function (el) { vals.push([el, x[1], win.getComputedStyle(el).getPropertyValue(x[1])]); }); } catch (e) {} });
     vals.forEach(function (v) { if (v[2] && v[2] !== 'none' && v[2] !== 'auto') v[0].style.setProperty(v[1], v[2], 'important'); });
   }
+  function measure(b) {   // výška stránky – i později (obrázky, písma, termíny načtené skriptem)
+    if (!b.doc || !b.iframe) return;
+    // spodní okraj obsahu (bez prvků position:fixed – ty by „natáhly“ výšku na velikost iframu); scrollHeight dokumentu nikdy neklesne pod výšku iframu
+    var d = b.doc, w = b.win, bot = H0;
+    if (d.body) [].forEach.call(d.body.children, function (c) { if (c.classList.contains('hpdyn-b')) return; var cs = w.getComputedStyle(c); if (cs.position === 'fixed' || cs.display === 'none') return; var r = c.getBoundingClientRect(); if (r.height) bot = Math.max(bot, r.bottom + (parseFloat(cs.marginBottom) || 0)); });
+    var h = Math.min(MAXH, Math.ceil(bot));
+    if (Math.abs(h - b.h) > 3) { b.h = h; b.iframe.style.height = h + 'px'; hcache[b.page] = h; saveH(); relayout(); }
+    else if (parseInt(b.iframe.style.height, 10) !== b.h) b.iframe.style.height = b.h + 'px';
+    placeBadges(b);
+  }
+  var relayout = debounce(layout, 120);
   function setup(b, f) {
     var doc = f.contentDocument, win = f.contentWindow; b.doc = doc; b.win = win;
     var st = doc.createElement('style');
-    st.textContent = 'html,body{overflow:hidden!important;scroll-behavior:auto!important}.ck,.ann,.by-ov{display:none!important}' +
-      '[data-e]{cursor:pointer}[contenteditable=true],[data-hpe-w]{outline:2px solid #A3492A!important;outline-offset:5px;border-radius:2px;cursor:text!important;caret-color:#A3492A}' +
-      '[data-hpe-on]{outline:2px dashed #2D3829!important;outline-offset:3px}';
+    st.textContent = 'html,body{overflow:hidden!important;scroll-behavior:auto!important}.ck,.ann,.by-ov,#hpc{display:none!important}' +
+      '[data-e]{cursor:pointer}[data-e^="b:"]{cursor:default}[contenteditable=true],[data-hpe-w]{outline:2px solid #A3492A!important;outline-offset:5px;border-radius:2px;cursor:text!important;caret-color:#A3492A}' +
+      '[data-hpe-on]{outline:2px dashed #2D3829!important;outline-offset:3px}' +
+      '[data-hpdyn]:not([data-hpdyn=kontakt]){filter:grayscale(1);opacity:.5;cursor:not-allowed!important}[data-hpdyn=kontakt]{cursor:help}' +
+      '.hpdyn-b{position:absolute;z-index:9998;display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;background:#22261C;color:#F4EFE6;font:500 15px/1.2 system-ui,sans-serif;box-shadow:0 8px 20px -8px rgba(0,0,0,.4);pointer-events:none;white-space:nowrap}' +
+      '.hpdyn-b::before{content:"";width:8px;height:8px;border-radius:50%;background:#C4892F}';
     doc.head.appendChild(st);
     freeze(win); freezeVh(doc, win);
     // úpravy uložené po poslední přestavbě (zapečené už v HTML jsou) + neuložené
-    Object.keys(saved).forEach(function (k) { var s = saved[k]; if (s.page === b.page) E.applyOne(doc, s); });
-    Object.keys(pending).forEach(function (k) { var p = pending[k]; if (p.page === b.page && !p.del) E.applyOne(doc, p); });
+    Object.keys(saved).forEach(function (k) { var s = saved[k]; if (s.page === b.page || s.page === '*') E.applyOne(doc, s); });
+    Object.keys(pending).forEach(function (k) { var p = pending[k]; if ((p.page === b.page || p.page === '*') && !p.del) E.applyOne(doc, p); });
     b.noAnchors = !doc.querySelector('[data-e]');
     bindDoc(b);
     return new Promise(function (ok) {
       setTimeout(function () {
         freeze(win);
-        var h = Math.min(MAXH, Math.max(doc.documentElement.scrollHeight, doc.body ? doc.body.scrollHeight : 0, H0));
-        b.h = h; f.style.height = h + 'px'; b.ready = true; b.title = (doc.title || '').split(/\s[–|-]\s/)[0];
-        var w = $('.ab-w', b.el); if (w) gsap.to(w, { autoAlpha: 0, duration: .4, onComplete: function () { w.remove(); } });
-        layout(); apply(); renderList(); renderSide();
-        setTimeout(function () { freeze(win); }, 1500);
+        b.ready = true; b.el.classList.add('live'); b.title = (doc.title || '').split(/\s[–|-]\s/)[0];
+        measure(b);
+        try { b.ro = new ResizeObserver(debounce(function () { measure(b); }, 150)); b.ro.observe(doc.body); } catch (x) {}
+        [800, 2500, 6000].forEach(function (t) { setTimeout(function () { if (b.doc === doc) { freeze(win); measure(b); } }, t); });
+        apply(); markList(); if (cur === b && !editing && !imgSel) renderSide();
         ok();
-      }, 350);
+      }, 300);
+    });
+  }
+  function placeBadges(b) {   // štítky „Upravuje se v sekci …“ nad dynamickým obsahem
+    var doc = b.doc; if (!doc || !doc.body) return;
+    $$('.hpdyn-b', doc).forEach(function (x) { x.remove(); });
+    $$('[data-hpdyn]', doc).forEach(function (el) {
+      var k = el.getAttribute('data-hpdyn'); if (k === 'kontakt') return;
+      var r = el.getBoundingClientRect(); if (r.height < 30 || r.width < 60) return;
+      var t = doc.createElement('div'); t.className = 'hpdyn-b'; t.textContent = 'Upravuje se v sekci ' + (DYN[k] || [k])[0];
+      t.style.left = Math.max(8, r.left + 12) + 'px'; t.style.top = (r.top + (doc.documentElement.scrollTop || 0) + 12) + 'px';
+      doc.body.appendChild(t);
     });
   }
 
   // ---------- události uvnitř stránky ----------
-  function hit(doc, e) {
-    var el = e.target && e.target.closest ? e.target.closest('[data-e]') : null;
-    if (!el && doc.elementsFromPoint) el = doc.elementsFromPoint(e.clientX, e.clientY).find(function (x) { return x.hasAttribute && x.hasAttribute('data-e'); }) || null;
-    return el;
+  function hit(doc, e) {   // → {el, t: 'text'|'image'|'bg'|'dyn'}
+    var t = e.target && e.target.closest ? e.target : null, el;
+    if (t && (el = t.closest('[data-hpdyn]'))) return { el: el, t: 'dyn' };
+    el = t ? t.closest('[data-e]:not([data-e^="b:"])') : null;
+    if (!el && doc.elementsFromPoint) el = doc.elementsFromPoint(e.clientX, e.clientY).find(function (x) { return x.hasAttribute && x.hasAttribute('data-e') && !/^b:/.test(x.getAttribute('data-e')); }) || null;
+    if (el) return { el: el, t: /^g?i:/.test(el.getAttribute('data-e')) ? 'image' : 'text' };
+    el = t ? t.closest('[data-e^="b:"]') : null;
+    return el ? { el: el, t: 'bg' } : null;
   }
   function bindDoc(b) {
-    var doc = b.doc;
-    doc.addEventListener('wheel', function (e) { var r = b.iframe.getBoundingClientRect(), v = vp.getBoundingClientRect(); onWheel(e, r.left - v.left + e.clientX * view.z, r.top - v.top + e.clientY * view.z); }, { passive: false });
+    var doc = b.doc, fr = b.iframe;
+    var toVp = function (e) { var r = fr.getBoundingClientRect(), v = vp.getBoundingClientRect(); return { x: r.left - v.left + e.clientX * view.z, y: r.top - v.top + e.clientY * view.z }; };
+    doc.addEventListener('wheel', function (e) { var p = toVp(e); onWheel(e, p.x, p.y); }, { passive: false });
+    gestures(doc, toVp);
     doc.addEventListener('keydown', function (e) {
       if (e.key === ' ' && !editing) { spaceDown = true; vp.classList.add('pan'); e.preventDefault(); }
       if (editing && editing.b === b) textKeys(e);
       else keys(e);
     });
     doc.addEventListener('keyup', keyup);
+    // tažení myší po stránce = posun (jako „ruka“); klik bez pohybu = úprava
+    var drag = null, dragged = false;
+    doc.addEventListener('pointerdown', function (e) {
+      dragged = false;
+      if (editing && editing.b === b && editing.root.contains(e.target)) return;
+      if (e.button !== 0 && e.button !== 1) return;
+      var h = hit(doc, e);
+      if (e.button === 0 && !spaceDown && h && h.t !== 'bg' && h.t !== 'dyn') return;   // na textu/obrázku: klik = úprava
+      stopAnim();
+      drag = { x: e.screenX, y: e.screenY, vx: view.x, vy: view.y, id: e.pointerId };
+      if (e.button === 1) e.preventDefault();
+    });
+    doc.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var dx = e.screenX - drag.x, dy = e.screenY - drag.y;
+      if (!dragged && Math.abs(dx) + Math.abs(dy) > 5) { dragged = true; try { doc.documentElement.setPointerCapture(drag.id); } catch (x) {} doc.documentElement.style.cursor = 'grabbing'; hideHl(); }
+      if (dragged) { view.x = drag.vx + dx; view.y = drag.vy + dy; apply(); autoSel(); e.preventDefault(); }
+    });
+    var end = function () { if (drag) { drag = null; doc.documentElement.style.cursor = ''; } };
+    doc.addEventListener('pointerup', end); doc.addEventListener('pointercancel', end);
     doc.addEventListener('mousemove', function (e) {
-      if (view.z < EDIT_Z || spaceDown) return hideHl();
-      var el = hit(doc, e);
-      if (editing && editing.el === el) return hideHl();
-      if (el) showHl(b, el); else hideHl();
+      if (view.z < EDIT_Z || spaceDown || drag) return hideHl();
+      var h = hit(doc, e);
+      if (h && editing && editing.el === h.el) return hideHl();
+      if (h) showHl(b, h.el, h.t); else hideHl();
     });
     doc.addEventListener('mouseleave', hideHl);
     ['click', 'dblclick', 'submit', 'auxclick'].forEach(function (ev) {
       doc.addEventListener(ev, function (e) {
         if (editing && editing.b === b && editing.root.contains(e.target)) return;   // klik do upravovaného textu = kurzor
         e.preventDefault(); e.stopPropagation();
-        if (ev !== 'click') return;
-        var el = hit(doc, e);
-        if (!el) { finishText(); return; }
+        if (ev !== 'click' || dragged) return;
+        var h = hit(doc, e);
         select(b);
-        var a = el.getAttribute('data-e');
-        if (a.indexOf('i:') === 0) { finishText(); openImage(b, el); }
-        else startText(b, el, e);
+        if (!h) { finishText(); return; }
+        if (h.t === 'image') { finishText(); openImage(b, h.el); }
+        else if (h.t === 'bg') { finishText(); if (imgSel) imgCancel(); panel = { t: 'sec', b: b, el: h.el }; renderSide(); }
+        else if (h.t === 'dyn') { finishText(); if (imgSel) imgCancel(); var k = h.el.getAttribute('data-hpdyn'); panel = k === 'kontakt' ? 'kontakt' : { t: 'dyn', k: k, b: b }; renderSide(); }
+        else startText(b, h.el, e);
       }, true);
     });
     doc.addEventListener('paste', function (e) {
@@ -306,10 +526,13 @@
     return { l: fr.left - v.left + r.left * view.z, t: fr.top - v.top + r.top * view.z, w: r.width * view.z, h: r.height * view.z };
   }
   var hlCur = null;
-  function showHl(b, el) {
-    hlCur = { b: b, el: el }; var img = el.tagName === 'IMG';
-    hl.className = 'vx-hl' + (img ? ' img' : '');
-    $('span', hl).textContent = img ? 'Obrázek – klikněte pro výměnu' : (el.tagName === 'A' || el.tagName === 'BUTTON' || /\bbtn\b/.test(el.className) ? 'Tlačítko' : 'Text') + ' – klikněte a pište';
+  function showHl(b, el, t) {
+    hlCur = { b: b, el: el }; t = t || 'text';
+    var g = isG(el.getAttribute('data-e'));
+    hl.className = 'vx-hl ' + t + (g ? ' glob' : '');
+    var lab = t === 'image' ? 'Obrázek – klikněte pro výměnu' : t === 'bg' ? 'Sekce – klikněte pro změnu pozadí' : t === 'dyn' ? (el.getAttribute('data-hpdyn') === 'kontakt' ? 'Kontakt – mění se v Nastavení (klikněte)' : 'Upravuje se v sekci ' + (DYN[el.getAttribute('data-hpdyn')] || ['?'])[0]) :
+      (el.tagName === 'A' || el.tagName === 'BUTTON' || /\bbtn\b/.test(el.className) ? 'Tlačítko' : 'Text') + ' – klikněte a pište';
+    $('span', hl).textContent = lab + (g && t !== 'dyn' ? ' · na všech stránkách' : '');
     placeHl();
   }
   function placeHl() {
@@ -318,28 +541,31 @@
     hl.style.left = (r.l - 4) + 'px'; hl.style.top = (r.t - 4) + 'px'; hl.style.width = (r.w + 8) + 'px'; hl.style.height = (r.h + 8) + 'px';
   }
   function hideHl() { hlCur = null; if (hl) hl.style.display = 'none'; }
+  function eachDoc(page, fn) {   // všechny načtené stránky, kterých se úprava týká
+    boards.forEach(function (b) { if (b.ready && b.doc && (page === '*' || b.page === page)) fn(b); });
+  }
 
   // ---------- úprava textu ----------
+  function rawOf(b, a) { return (b.raw && b.raw[a]) || {}; }
   function baseline(b, a, kind) {   // co je teď uloženo (bez neuložených změn)
-    var s = saved[K(b.page, kind || 'text', a)];
+    var s = saved[K(pk(b, a), kind || 'text', a)];
     if (s) return s.value;
-    var r = b.raw[a]; return r ? r.h : '';
+    return rawOf(b, a).h || '';
   }
   function original(b, a) {   // původní text z buildu (před jakoukoli úpravou)
-    var o = STATE.orig && STATE.orig[b.page] && STATE.orig[b.page][a];
+    var o = STATE.orig && STATE.orig[pk(b, a)] && STATE.orig[pk(b, a)][a];
     if (o && o.h != null) return o.h;
-    var s = saved[K(b.page, 'text', a)]; if (s && b.baked && b.baked[a]) return null;
-    return b.raw[a] ? b.raw[a].h : null;
+    return rawOf(b, a).h != null ? rawOf(b, a).h : null;
   }
   function startText(b, el, ev) {
     if (editing && editing.el === el) return;
-    finishText(); imgSel = null; hideHl();
-    var a = el.getAttribute('data-e'), k = K(b.page, 'text', a), p = pending[k];
+    finishText(); if (imgSel) imgCancel(); panel = null; hideHl();
+    var a = el.getAttribute('data-e'), page = pk(b, a), k = K(page, 'text', a), p = pending[k];
     var curv = p && !p.del ? p.value : (p && p.del ? (original(b, a) || baseline(b, a)) : baseline(b, a));
     var isPlain = el.getAttribute('data-em') === 'p', root = el, before;
     if (isPlain) {
       E.setPlain(el, plain(curv) || plain(el.innerHTML));
-      var w = b.doc.createTreeWalker(el, 4), n; while ((n = w.nextNode())) { if (n.nodeValue.trim()) break; }
+      var w = b.doc.createTreeWalker(el, 4), n; while ((n = w.nextNode())) { if (n.nodeValue.trim() && !(n.parentNode.closest && n.parentNode.closest('svg'))) break; }
       if (!n) return;
       var sp = b.doc.createElement('span'); sp.setAttribute('data-hpe-w', ''); n.parentNode.insertBefore(sp, n); sp.appendChild(n);
       root = sp; before = el.innerHTML;
@@ -347,7 +573,7 @@
       el.innerHTML = E.sanitize(curv, b.doc) || el.innerHTML; before = el.innerHTML;
     }
     root.contentEditable = 'true'; root.spellcheck = true;
-    editing = { b: b, el: el, root: root, a: a, plain: isPlain, before: before, startHtml: before };
+    editing = { b: b, el: el, root: root, a: a, page: page, plain: isPlain, before: before, startHtml: before };
     root.focus();
     try {   // kurzor tam, kam Helena klikla
       var rg = ev && b.doc.caretRangeFromPoint ? b.doc.caretRangeFromPoint(ev.clientX, ev.clientY) : null;
@@ -360,7 +586,7 @@
     renderSide();
   }
   function placeTb() {
-    if (!editing || !tb || tb.hidden) return;
+    if (!editing || !tb || tb.hidden || !editing.b.iframe) return;
     var r = rectOf(editing.b, editing.el), v = vp.getBoundingClientRect();
     var top = r.t - 54; if (top < 8) top = r.t + r.h + 12;
     tb.style.left = Math.max(8, Math.min(v.width - tb.offsetWidth - 8, r.l)) + 'px'; tb.style.top = Math.max(8, Math.min(v.height - 60, top)) + 'px';
@@ -387,14 +613,14 @@
     ed.root.removeAttribute('contenteditable');
     var val;
     if (ed.plain) { val = ed.root.textContent.replace(/\s+/g, ' ').trim(); unwrap(ed.el); }
-    else { val = E.sanitize(ed.el.innerHTML.replace(/&nbsp;/g, ' '), b.doc).replace(/(<br>\s*)+$/, ''); }
+    else { val = E.sanitize(ed.el.innerHTML.replace(/&nbsp;/g, ' '), b.doc).replace(/(<br>\s*)+$/, ''); }
     if (!plain(val)) { toast('Text nemůže zůstat prázdný – vracím ho zpět.', true); ed.el.innerHTML = ed.startHtml; if (ed.plain) unwrap(ed.el); renderSide(); return; }
     if (!ed.plain) ed.el.innerHTML = val;
-    var k = K(b.page, 'text', ed.a), base = baseline(b, ed.a);
+    var k = K(ed.page, 'text', ed.a), base = baseline(b, ed.a);
     var same = ed.plain ? plain(base) === val : E.sanitize(base, b.doc) === val;
     if (same && !(pending[k] && pending[k].del)) delete pending[k];
-    else if (!same || pending[k]) pending[k] = { page: b.page, kind: 'text', anchor: ed.a, value: val, alt: null, label: short(val) };
-    if (same && pending[k] && pending[k].del) { /* ponechat vrácení */ }
+    else if (!same || pending[k]) pending[k] = { page: ed.page, kind: 'text', anchor: ed.a, value: val, alt: null, label: short(val) };
+    if (pending[k] && ed.page === '*') eachDoc('*', function (x) { E.applyOne(x.doc, pending[k]); });   // menu/patička: ukázat hned na všech stránkách
     refresh();
   }
   function bindToolbar() {
@@ -424,38 +650,43 @@
   }
   function restoreRange() { if (editing.range) { var s = editing.b.win.getSelection(); s.removeAllRanges(); s.addRange(editing.range); } }
 
-  // ---------- obrázek ----------
-  function openImage(b, el) {
-    var a = el.getAttribute('data-e'), k = K(b.page, 'image', a), p = pending[k], s = saved[k];
+  // ---------- obrázek a pozadí sekce ----------
+  function openImage(b, el, isBg) {
+    if (imgSel) imgCancel(); panel = null;
+    var a = el.getAttribute('data-e'), kind = isBg ? 'bg' : 'image', page = pk(b, a), k = K(page, kind, a), p = pending[k], s = saved[k];
     var v = p && !p.del ? p : (s && !(p && p.del) ? s : null), u = v ? E.imgUrl(v.value) : null;
-    var raw = b.raw[a] || {}, orig = (STATE.orig[b.page] && STATE.orig[b.page][a]) || null;
+    var raw = rawOf(b, a), orig = (STATE.orig[page] && STATE.orig[page][a]) || null;
     var pos = (u && u.pos ? u.pos : '50% 50%').split(' ').map(function (x) { return parseInt(x, 10); });
-    imgSel = { b: b, el: el, a: a, src: u ? u.src : el.getAttribute('src'), alt: v ? (v.alt || el.alt) : el.alt, px: pos[0], py: pos[1],
-      first: { src: el.getAttribute('src'), alt: el.alt, pos: el.style.objectPosition }, orig: orig || (s ? null : raw) };
-    el.setAttribute('data-hpe-on', ''); showHl(b, el);
+    var cs = isBg ? b.win.getComputedStyle(el).backgroundImage : '', m = /url\(["']?([^"')]+)["']?\)/.exec(cs || '');
+    imgSel = { b: b, el: el, a: a, page: page, kind: kind, src: u ? u.src : isBg ? (m ? m[1] : '') : el.getAttribute('src'), alt: isBg ? (v ? v.alt || '' : 'light') : (v ? (v.alt || el.alt) : el.alt), px: pos[0], py: pos[1],
+      first: isBg ? { style: el.getAttribute('style') } : { src: el.getAttribute('src'), alt: el.alt, pos: el.style.objectPosition }, orig: orig || (s ? null : raw) };
+    if (!isBg) el.setAttribute('data-hpe-on', ''); showHl(b, el, isBg ? 'bg' : 'image');
     renderSide(); loadGallery();
   }
-  function absU(s) { try { return new URL(s.src, s.b.iframe.contentWindow.location.href).href; } catch (x) { return s.src; } }   // relativní img/… vůči stránce, ne vůči /admin/
+  function absU(s) { if (!s.src) return ''; try { return new URL(s.src, s.b.iframe.contentWindow.location.href).href; } catch (x) { return s.src; } }   // relativní img/… vůči stránce, ne vůči /admin/
   function imgPreview() {
     if (!imgSel) return; var el = imgSel.el;
-    el.removeAttribute('srcset'); el.removeAttribute('sizes'); if (el.getAttribute('src') !== imgSel.src) el.src = imgSel.src;
-    el.style.objectPosition = imgSel.px + '% ' + imgSel.py + '%';
-    var pv = $('.vx-pv img', side); if (pv) { if (pv.getAttribute('src') !== absU(imgSel)) pv.src = absU(imgSel); pv.style.objectPosition = imgSel.px + '% ' + imgSel.py + '%'; }
+    if (imgSel.kind === 'bg') { if (imgSel.src) E.applyEl(imgSel.b.doc, el, { kind: 'bg', value: imgSel.src + '#p=' + imgSel.px + ',' + imgSel.py, alt: imgSel.alt }); }
+    else { el.removeAttribute('srcset'); el.removeAttribute('sizes'); if (el.getAttribute('src') !== imgSel.src) el.src = imgSel.src; el.style.objectPosition = imgSel.px + '% ' + imgSel.py + '%'; }
+    var pv = $('.vx-pv img', side); if (pv && imgSel.src) { if (pv.getAttribute('src') !== absU(imgSel)) pv.src = absU(imgSel); pv.style.objectPosition = imgSel.px + '% ' + imgSel.py + '%'; }
     var cr = $('.vx-pv .cr', side); if (cr) { cr.style.left = imgSel.px + '%'; cr.style.top = imgSel.py + '%'; }
   }
   function imgCommit() {
-    if (!imgSel) return; var b = imgSel.b, k = K(b.page, 'image', imgSel.a);
-    var abs = /^https?:/.test(imgSel.src) ? imgSel.src : null;
-    var isOrigSrc = !abs && imgSel.orig && imgSel.src === imgSel.orig.src;
-    if (!abs && !isOrigSrc && !/^img\//.test(imgSel.src)) { toast('Vyberte nebo nahrajte obrázek.', true); return; }
-    var posPart = (imgSel.px !== 50 || imgSel.py !== 50) ? '#p=' + imgSel.px + ',' + imgSel.py : '';
-    pending[k] = { page: b.page, kind: 'image', anchor: imgSel.a, value: imgSel.src + posPart, alt: (imgSel.alt || '').trim() || null, label: imgSel.alt || 'Obrázek' };
+    if (!imgSel) return; var s0 = imgSel, b = s0.b, k = K(s0.page, s0.kind, s0.a);
+    var abs = /^https?:/.test(s0.src) ? s0.src : null;
+    var isOrigSrc = !abs && s0.orig && s0.src === s0.orig.src;
+    if (!abs && !isOrigSrc && !/^img\//.test(s0.src || '')) { toast('Vyberte nebo nahrajte obrázek.', true); return; }
+    var posPart = (s0.px !== 50 || s0.py !== 50) ? '#p=' + s0.px + ',' + s0.py : '';
+    pending[k] = { page: s0.page, kind: s0.kind, anchor: s0.a, value: s0.src + posPart, alt: (s0.alt || '').trim() || null, label: s0.kind === 'bg' ? 'Pozadí sekce' : (s0.alt || 'Obrázek') };
     var s = saved[k]; if (s && s.value === pending[k].value && (s.alt || null) === pending[k].alt) delete pending[k];
-    imgSel.el.removeAttribute('data-hpe-on'); imgSel = null; hideHl(); refresh(); toast('Obrázek vyměněn – nezapomeňte Uložit');
+    if (pending[k] && s0.page === '*') eachDoc('*', function (x) { if (x !== b) E.applyOne(x.doc, pending[k]); });
+    s0.el.removeAttribute('data-hpe-on'); imgSel = null; hideHl(); refresh(); toast((s0.kind === 'bg' ? 'Pozadí změněno' : 'Obrázek vyměněn') + ' – nezapomeňte Uložit');
   }
   function imgCancel() {
     if (!imgSel) return; var el = imgSel.el, f = imgSel.first;
-    el.src = f.src; el.alt = f.alt; el.style.objectPosition = f.pos || ''; el.removeAttribute('data-hpe-on'); imgSel = null; hideHl(); renderSide();
+    if (imgSel.kind === 'bg') { if (f.style == null) el.removeAttribute('style'); else el.setAttribute('style', f.style); }
+    else { el.src = f.src; el.alt = f.alt; el.style.objectPosition = f.pos || ''; }
+    el.removeAttribute('data-hpe-on'); imgSel = null; hideHl(); renderSide();
   }
   var GAL = null;
   async function loadGallery(force) {
@@ -485,7 +716,7 @@
     var r = await sb.storage.from('media').upload(path, blob, { contentType: 'image/webp', cacheControl: '31536000' });
     if (r.error) { toast('Nahrání se nepovedlo: ' + r.error.message, true); if (lab) lab.textContent = 'Nahrát z počítače'; return; }
     var u = media(path); if (GAL) GAL.unshift(u);
-    if (imgSel) { imgSel.src = u; if (!imgSel.alt) imgSel.alt = ''; imgPreview(); renderSide(); paintGallery(); }
+    if (imgSel) { imgSel.src = u; if (imgSel.kind !== 'bg' && !imgSel.alt) imgSel.alt = ''; imgPreview(); renderSide(); paintGallery(); }
     toast('Fotka nahrána');
   }
 
@@ -493,116 +724,229 @@
   function refresh() { renderSide(); renderList(); var n = Object.keys(pending).length; $('#save').disabled = !n; $('#discard').disabled = !n;
     $('#save span').innerHTML = 'Uložit' + (n ? ' <span class="cnt">' + n + '</span>' : ''); $('#st').textContent = n ? 'Neuložené změny' : ''; }
   function orphanList() {
-    var out = (STATE.orphans || []).filter(function (o) { var b = byPage[o.page]; return saved[K(o.page, o.kind, o.anchor)] && !(b && b.ready && (b.noAnchors || b.doc.querySelector('[data-e="' + o.anchor.replace(/"/g, '') + '"]'))); });
-    boards.forEach(function (b) { if (!b.ready || b.noAnchors) return;
-      Object.keys(saved).forEach(function (k) { var s = saved[k]; if (s.page !== b.page) return;
+    var out = (STATE.orphans || []).filter(function (o) { return saved[K(o.page, o.kind, o.anchor)]; });
+    boards.forEach(function (b) { if (!b.ready || !b.doc || b.noAnchors) return;
+      Object.keys(saved).forEach(function (k) { var s = saved[k]; if (s.page !== b.page || s.kind === 'meta') return;
         if (!b.doc.querySelector('[data-e="' + s.anchor.replace(/"/g, '') + '"]') && !out.some(function (o) { return o.anchor === s.anchor && o.page === s.page; })) out.push(s); }); });
     return out;
   }
+  var KIND_L = { image: 'Nový obrázek', bg: 'Nové pozadí sekce', meta: 'Vyhledávače' };
   function changeRow(k, p, isPending) {
-    var img = p.kind === 'image', u = img ? E.imgUrl(p.value).src : '';
-    return '<div class="vx-c' + (p.del ? ' del' : '') + '" data-k="' + esc(k) + '"><span class="k' + (img && u ? ' im' : '') + '"' + (img && u ? ' style="background-image:url(\'' + esc(u) + '\')"' : '') + '>' + (img && u ? '' : IC[p.kind] || IC.text) + '</span>' +
-      '<span class="t"><b>' + esc(p.del ? 'Vrátit původní' : (p.kind === 'image' ? 'Nový obrázek' : short(p.value, 70))) + '</b><small>' + esc(pname(p.page)) + (p.del ? ' · ' + esc(p.label || '') : '') + '</small></span>' +
+    var img = p.kind === 'image' || p.kind === 'bg', u = img ? E.imgUrl(p.value).src : '';
+    var t = p.del ? 'Vrátit původní' : p.kind === 'meta' ? (p.anchor === 'title' ? 'Titulek: ' : 'Popis: ') + short(p.value, 60) : KIND_L[p.kind] || short(p.value, 70);
+    return '<div class="vx-c' + (p.del ? ' del' : '') + '" data-k="' + esc(k) + '"><span class="k' + (img && u ? ' im' : '') + '"' + (img && u ? ' style="background-image:url(\'' + esc(u) + '\')"' : '') + '>' + (img && u ? '' : p.page === '*' ? IC.globe : IC[p.kind] || IC.text) + '</span>' +
+      '<span class="t"><b>' + esc(t) + '</b><small>' + esc(pname(p.page)) + (p.del ? ' · ' + esc(p.label || '') : '') + '</small></span>' +
       (isPending ? '<button class="ic-b x" type="button" data-drop title="Zrušit tuto změnu">' + IC.x + '</button>' : '') + '</div>';
+  }
+  function adminLink(b) {   // tlačítko do příslušné sekce administrace (článek, produkt, seminář)
+    var i = INFO[b.page] || {};
+    if (i.k === 'post' && i.s) return '<a class="b g vx-ext" href="index.html#blog?open=' + encodeURIComponent(i.s) + '" target="_blank" rel="noopener">' + IC.ext + 'Upravit článek v Blogu</a>';
+    if (i.k === 'product' && i.s) return '<a class="b g vx-ext" href="index.html#produkty?open=' + encodeURIComponent(i.s) + '" target="_blank" rel="noopener">' + IC.ext + 'Upravit v obchodě</a>';
+    if (i.k === 'event') return '<a class="b g vx-ext" href="index.html#terminy" target="_blank" rel="noopener">' + IC.ext + 'Upravit v Seminářích</a>';
+    if (b.page === 'blog.html') return '<a class="b g vx-ext" href="index.html#blog" target="_blank" rel="noopener">' + IC.ext + 'Články spravujete v Blogu</a>';
+    if (b.page === 'obchod.html') return '<a class="b g vx-ext" href="index.html#produkty" target="_blank" rel="noopener">' + IC.ext + 'E-knihy spravujete v Produktech</a>';
+    return '';
+  }
+  function metaVal(b, a) { var p = pending[K(b.page, 'meta', a)]; if (p && !p.del) return p.value; var s = saved[K(b.page, 'meta', a)]; if (s && !(p && p.del)) return s.value; return b.raw ? (b.raw['meta:' + a] || {}).h || '' : ''; }
+  function seoHtml(b) {
+    if (!b.raw) return '<div class="vx-seo"><h4>Vyhledávače</h4><div class="vx-empty">Načítám…</div></div>';
+    var t = metaVal(b, 'title'), d = metaVal(b, 'desc');
+    return '<div class="vx-seo"><h4>' + IC.meta + 'Vyhledávače (Google)</h4>' +
+      '<div class="vx-snip"><small>helenapokorova.cz › ' + esc(b.page.replace(/\.html$/, '')) + '</small><b id="snt">' + esc(t) + '</b><span id="snd">' + esc(d) + '</span></div>' +
+      '<label class="fl"><span>Titulek stránky <small class="vx-cnt" id="ct"></small></span><input id="mt" maxlength="60" value="' + esc(t) + '"></label>' +
+      '<label class="fl"><span>Popis ve výsledcích hledání <small class="vx-cnt" id="cd"></small></span><textarea id="md" maxlength="155" rows="4">' + esc(d) + '</textarea></label>' +
+      '<p class="mut vx-tip">Titulek do 60 znaků, popis do 155 – delší Google stejně zkrátí. Napište, co na stránce lidé najdou.</p>' +
+      (saved[K(b.page, 'meta', 'title')] || saved[K(b.page, 'meta', 'desc')] ? '<button class="lnk" type="button" id="mrev">Vrátit původní titulek a popis</button>' : '') + '</div>';
+  }
+  function bindSeo(b) {
+    var mt = $('#mt', side), md = $('#md', side); if (!mt) return;
+    var cnt = function () { $('#ct', side).textContent = mt.value.length + '/60'; $('#cd', side).textContent = md.value.length + '/155';
+      $('#ct', side).classList.toggle('hi', mt.value.length > 55); $('#cd', side).classList.toggle('hi', md.value.length > 145);
+      $('#snt', side).textContent = mt.value; $('#snd', side).textContent = md.value; };
+    var put = function (a, v) {
+      v = v.replace(/\s+/g, ' ').trim(); var k = K(b.page, 'meta', a), s = saved[k], base = s ? s.value : (b.raw['meta:' + a] || {}).h || '';
+      if (!v) { toast('Titulek ani popis nemůžou zůstat prázdné.', true); return; }
+      if (v === base) delete pending[k]; else pending[k] = { page: b.page, kind: 'meta', anchor: a, value: v, alt: null, label: v };
+      refreshBar();
+    };
+    cnt();
+    mt.oninput = cnt; md.oninput = cnt;
+    mt.onchange = function () { put('title', mt.value); renderPending(); }; md.onchange = function () { put('desc', md.value); renderPending(); };
+    if ($('#mrev', side)) $('#mrev', side).onclick = function () { ['title', 'desc'].forEach(function (a) { if (saved[K(b.page, 'meta', a)]) revert(K(b.page, 'meta', a)); }); };
+  }
+  function refreshBar() { var n = Object.keys(pending).length; $('#save').disabled = !n; $('#discard').disabled = !n; $('#save span').innerHTML = 'Uložit' + (n ? ' <span class="cnt">' + n + '</span>' : ''); $('#st').textContent = n ? 'Neuložené změny' : ''; }
+  function renderPending() { var box = $('#pend', side); if (!box) return; var pk0 = Object.keys(pending); box.innerHTML = pk0.length ? pk0.map(function (k) { return changeRow(k, pending[k], true); }).join('') : '<div class="vx-empty">Zatím žádné. Klikněte na text nebo obrázek na stránce.</div>'; bindRows(); }
+  function bindRows() {
+    $$('[data-drop]', side).forEach(function (x) { x.onclick = function (e) { e.stopPropagation(); dropPending(x.closest('[data-k]').dataset.k); }; });
+    $$('.vx-c', side).forEach(function (x) { x.onclick = function () { jump(x.dataset.k); }; });
+  }
+  function sitePanel(t) {   // kontakt / lišta s oznámením – ukládá se rovnou do Nastavení (settings)
+    if (t === 'kontakt') { var c = SET.contact;
+      return '<div class="vx-pp"><div><h3>Kontakt</h3><p class="mut">Telefon a e-mail v menu, v patičce, na stránce Kontakt i v e-mailech. Platí pro celý web.</p></div>' +
+        '<label class="fl"><span>Telefon</span><input id="sp" type="tel" value="' + esc(c.phone || '') + '" placeholder="606 309 281"></label>' +
+        '<label class="fl"><span>E-mail</span><input id="se" type="email" value="' + esc(c.email || '') + '" placeholder="helenapokorova@gmail.com"></label>' +
+        '<div class="vx-row"><button class="b g" type="button" data-close>Zavřít</button><button class="b" type="button" id="ssave">Uložit kontakt</button></div>' +
+        '<p class="mut vx-tip">Další údaje (adresa, sítě) najdete v <a href="index.html#nastaveni" target="_blank">Nastavení</a>.</p></div>'; }
+    var a = SET.announce;
+    return '<div class="vx-pp"><div><h3>Lišta s oznámením</h3><p class="mut">Krátká zpráva, která návštěvníkům vyjede dole na každé stránce – nový termín, dovolená…</p></div>' +
+      '<label class="sw full"><input type="checkbox" id="aon"' + (a.enabled ? ' checked' : '') + '><i></i><span><b>Zobrazit oznámení</b><small>Návštěvník ho může zavřít.</small></span></label>' +
+      '<label class="fl"><span>Text oznámení</span><textarea id="atx" rows="3" maxlength="140" placeholder="Např. Nový termín semináře Komunikace s koňmi – 14. března">' + esc(a.text || '') + '</textarea></label>' +
+      '<label class="fl"><span>Odkaz <small>(kam vede „Více“)</small></span><select id="aln">' + linkOptions(a.link || '', true) + '</select></label>' +
+      '<label class="fl"><span>Text odkazu</span><input id="alt" value="' + esc(a.link_text || '') + '" placeholder="Více"></label>' +
+      '<div class="vx-annp" style="--ann:' + esc(/^#[0-9a-f]{3,8}$/i.test(a.color || '') ? a.color : '#2D3829') + '"><span class="ann-dot"></span><span id="apv">' + esc(a.text || 'Text oznámení') + '</span><u>' + esc(a.link_text || 'Více') + ' →</u></div>' +
+      '<div class="vx-row"><button class="b g" type="button" data-close>Zavřít</button><button class="b" type="button" id="ssave">Uložit oznámení</button></div></div>';
+  }
+  function bindSitePanel(t) {
+    $$('[data-close]', side).forEach(function (x) { x.onclick = function () { panel = null; renderSide(); }; });
+    if (t === 'oznameni') { $('#atx', side).oninput = function () { $('#apv', side).textContent = this.value || 'Text oznámení'; }; $('#alt', side).oninput = function () { $('.vx-annp u', side).textContent = (this.value || 'Více') + ' →'; };
+      $('#aln', side).onchange = function () { if (this.value === '__x') { var v = prompt('Adresa odkazu (https://… nebo stránka webu, např. seminare.html):', '') || ''; var h = E.safeHref(v); if (h) { var o = document.createElement('option'); o.value = h; o.textContent = h; this.insertBefore(o, this.firstChild); this.value = h; } else this.value = ''; } }; }
+    $('#ssave', side).onclick = async function () {
+      var key = t === 'kontakt' ? 'contact' : 'announce', v = Object.assign({}, SET[key]);
+      if (t === 'kontakt') { v.phone = $('#sp', side).value.trim(); v.email = $('#se', side).value.trim();
+        if (v.email && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v.email)) { toast('E-mail nevypadá správně.', true); return; }
+        if (v.phone && !/^[+\d\s]{9,17}$/.test(v.phone)) { toast('Telefon může obsahovat jen číslice a mezery.', true); return; } }
+      else { v.enabled = $('#aon', side).checked; v.text = $('#atx', side).value.trim(); v.link = $('#aln', side).value; v.link_text = $('#alt', side).value.trim(); if (v.enabled && !v.text) { toast('Napište text oznámení.', true); return; } }
+      this.disabled = true; var r = await sb.from('settings').upsert({ key: key, value: v }); this.disabled = false;
+      if (r.error) { toast('Uložení se nepovedlo: ' + r.error.message, true); return; }
+      SET[key] = v; toast(t === 'kontakt' ? 'Kontakt uložen – na webu hned' : 'Oznámení uloženo – na webu hned');
+    };
   }
   function renderSide() {
     if (!side) return;
     var html = '';
     if (imgSel) {
-      var s = imgSel;
-      html += '<div class="vx-pp"><div><h3>Obrázek</h3><p class="mut">' + esc(pname(s.b.page)) + '</p></div>' +
-        '<div class="vx-pv"><img src="' + esc(absU(s)) + '" alt="" style="object-position:' + s.px + '% ' + s.py + '%"><span class="cr" style="left:' + s.px + '%;top:' + s.py + '%"></span></div>' +
+      var s = imgSel, bg = s.kind === 'bg';
+      html += '<div class="vx-pp"><div><h3>' + (bg ? 'Pozadí sekce' : 'Obrázek') + '</h3><p class="mut">' + esc(pname(s.page)) + (s.page === '*' ? ' – změna se projeví na všech stránkách' : '') + '</p></div>' +
+        '<div class="vx-pv">' + (s.src ? '<img src="' + esc(absU(s)) + '" alt="" style="object-position:' + s.px + '% ' + s.py + '%">' : '<p class="vx-pv-e">Sekce zatím nemá obrázek v pozadí.<br>Vyberte fotku níže.</p>') + '<span class="cr" style="left:' + s.px + '%;top:' + s.py + '%"></span></div>' +
         '<label class="dz vx-up"><input type="file" accept="image/*"><span class="dz-th">' + IC.up + '</span><span class="dz-t"><b>Nahrát z počítače</b><small>JPG, PNG nebo WebP – zmenší se samo</small></span></label>' +
         '<div><h4>Dříve nahrané fotky</h4><div class="vx-gal"><p class="mut">Načítám…</p></div></div>' +
-        '<label class="fl"><span>Popis obrázku <small>(pro nevidomé a Google)</small></span><input id="ialt" value="' + esc(s.alt || '') + '" placeholder="např. Helena ošetřuje koně"></label>' +
+        (bg ? '<div><h4>Čitelnost textu</h4><div class="vx-seg" id="veil">' + [['light', 'Zesvětlit'], ['dark', 'Ztmavit'], ['', 'Bez úprav']].map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + ((s.alt || '') === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div><p class="mut vx-tip">Přes fotku se dá jemný závoj, aby text na ní byl dobře čitelný.</p></div>'
+          : '<label class="fl"><span>Popis obrázku <small>(pro nevidomé a Google)</small></span><input id="ialt" value="' + esc(s.alt || '') + '" placeholder="např. Helena ošetřuje koně"></label>') +
         '<div><h4>Výřez fotky</h4><div class="vx-rng"><span>Do stran</span><input type="range" id="ipx" min="0" max="100" value="' + s.px + '"><span>Nahoru/dolů</span><input type="range" id="ipy" min="0" max="100" value="' + s.py + '"></div></div>' +
         '<div class="vx-row"><button class="b g" type="button" id="icancel">Zrušit</button><button class="b" type="button" id="iok">Použít</button></div>' +
-        (saved[K(s.b.page, 'image', s.a)] ? '<button class="lnk" type="button" id="irev">Vrátit původní obrázek</button>' : '') + '</div>';
+        (saved[K(s.page, s.kind, s.a)] ? '<button class="lnk" type="button" id="irev">' + (bg ? 'Odebrat pozadí (vrátit původní)' : 'Vrátit původní obrázek') + '</button>' : '') + '</div>';
       side.innerHTML = html;
       $('.vx-up input', side).onchange = function () { uploadImg(this.files[0]); };
       var dz = $('.vx-up', side);
       dz.addEventListener('dragover', function (e) { e.preventDefault(); dz.classList.add('over'); });
       dz.addEventListener('dragleave', function () { dz.classList.remove('over'); });
       dz.addEventListener('drop', function (e) { e.preventDefault(); dz.classList.remove('over'); uploadImg(e.dataTransfer.files[0]); });
-      $('#ialt').oninput = function () { imgSel.alt = this.value; };
-      $('#ipx').oninput = function () { imgSel.px = +this.value; imgPreview(); };
-      $('#ipy').oninput = function () { imgSel.py = +this.value; imgPreview(); };
-      $('#iok').onclick = imgCommit; $('#icancel').onclick = imgCancel;
-      if ($('#irev')) $('#irev').onclick = function () { var x = imgSel; revert(K(x.b.page, 'image', x.a)); };
+      if ($('#ialt', side)) $('#ialt', side).oninput = function () { imgSel.alt = this.value; };
+      $$('#veil button', side).forEach(function (x) { x.onclick = function () { imgSel.alt = x.dataset.v; $$('#veil button', side).forEach(function (y) { y.classList.toggle('on', y === x); }); imgPreview(); }; });
+      $('#ipx', side).oninput = function () { imgSel.px = +this.value; imgPreview(); };
+      $('#ipy', side).oninput = function () { imgSel.py = +this.value; imgPreview(); };
+      $('#iok', side).onclick = imgCommit; $('#icancel', side).onclick = imgCancel;
+      if ($('#irev', side)) $('#irev', side).onclick = function () { var x = imgSel; revert(K(x.page, x.kind, x.a)); };
       paintGallery(); return;
+    }
+    if (panel === 'kontakt' || panel === 'oznameni') { side.innerHTML = sitePanel(panel) + pendingHtml(); bindSitePanel(panel); bindRows(); return; }
+    if (panel && panel.t === 'dyn') {
+      var d = DYN[panel.k] || [panel.k, 'index.html', ''], al = panel.b && adminLink(panel.b);
+      html += '<div class="vx-pp"><div><h3>Tohle se upravuje jinde</h3><p class="mut">' + esc(pname(panel.b.page)) + '</p></div><div class="vx-dyn"><b>' + esc(d[2]) + '</b><span>Tuhle část stránky skládá web sám z dat v administraci (sekce <b>' + esc(d[0]) + '</b>), proto ji tady přepsat nejde – změna by se při další aktualizaci přepsala.</span></div>' +
+        (al || '<a class="b vx-ext" href="' + esc(d[1]) + '" target="_blank" rel="noopener">' + IC.ext + 'Otevřít sekci ' + esc(d[0]) + '</a>') + '<button class="lnk" type="button" data-close>Zpět</button></div>';
+      side.innerHTML = html + pendingHtml(); $('[data-close]', side).onclick = function () { panel = null; renderSide(); }; bindRows(); return;
+    }
+    if (panel && panel.t === 'sec') {
+      var sk = K(panel.b.page, 'bg', panel.el.getAttribute('data-e'));
+      html += '<div class="vx-pp"><div><h3>Sekce stránky</h3><p class="mut">' + esc(pname(panel.b.page)) + '</p></div>' +
+        '<div class="vx-info">' + IC.info + '<span>Klikli jste mimo text. Texty a fotky upravíte kliknutím přímo na ně. Sekci můžete dát fotku do pozadí.</span></div>' +
+        '<button class="b" type="button" id="bgo">' + IC.bg + (saved[sk] || pending[sk] ? 'Změnit pozadí' : 'Změnit pozadí (přidat fotku)') + '</button><button class="lnk" type="button" data-close>Zpět</button></div>';
+      side.innerHTML = html + pendingHtml(); $('#bgo', side).onclick = function () { var p = panel; panel = null; openImage(p.b, p.el, true); }; $('[data-close]', side).onclick = function () { panel = null; renderSide(); }; bindRows(); return;
     }
     if (editing) {
       var lk = editing.el.tagName === 'A' ? editing.el : null;
-      html += '<div class="vx-pp vx-sel"><div><h3>Úprava textu</h3><p class="mut">' + esc(pname(editing.b.page)) + '</p></div>' +
+      html += '<div class="vx-pp vx-sel"><div><h3>Úprava textu</h3><p class="mut">' + esc(pname(editing.page)) + '</p></div>' +
+        (editing.page === '*' ? '<div class="vx-warn"><b>Platí pro celý web</b><span>Tohle je součást menu nebo patičky – změna se projeví na všech stránkách.</span></div>' : '') +
         '<div class="vx-info">' + IC.info + '<span>Pište přímo do stránky. <b>Enter</b> = hotovo, <b>Shift+Enter</b> = nový řádek, <b>Esc</b> = zrušit.' + (editing.plain ? '' : ' Tučné písmo a kurzívu najdete v černé liště nad textem.') + '</span></div>' +
         (lk ? '<label class="fl"><span>Kam tlačítko vede</span><select id="lhref">' + linkOptions(currentHref(editing.b, editing.a, lk)) + '</select></label>' : '') +
-        (saved[K(editing.b.page, 'text', editing.a)] ? '<div><h4>Původní text</h4><div class="vx-el">' + esc(plain(original(editing.b, editing.a) || '')) + '</div></div><button class="lnk" type="button" id="trev">Vrátit původní text</button>' : '') + '</div>';
+        (saved[K(editing.page, 'text', editing.a)] ? '<div><h4>Původní text</h4><div class="vx-el">' + esc(plain(original(editing.b, editing.a) || '')) + '</div></div><button class="lnk" type="button" id="trev">Vrátit původní text</button>' : '') + '</div>';
+    } else if (cur) {
+      var al2 = adminLink(cur);
+      html += '<div class="vx-pg"><div><h3>' + esc(pname(cur.page)) + '</h3><p class="mut">' + esc(cur.page) + ' · <a href="' + esc(BASE + cur.page) + '" target="_blank" rel="noopener">otevřít na webu</a></p></div>' + al2 + '</div>';
+      html += seoHtml(cur);
     }
-    var pk = Object.keys(pending);
-    html += '<div><h4>Neuložené změny</h4><div class="vx-ch">' + (pk.length ? pk.map(function (k) { return changeRow(k, pending[k], true); }).join('') : '<div class="vx-empty">Zatím žádné. Klikněte na text nebo obrázek na stránce.</div>') + '</div></div>';
+    html += pendingHtml();
     html += '<div class="vx-info">' + IC.info + '<span>Po uložení se změny na webu ukážou hned a natrvalo se propíšou <b>do 30 minut</b>.</span></div>';
     var na = boards.filter(function (x) { return x.ready && x.noAnchors; });
-    if (na.length) html += '<div class="vx-warn"><b>Web se právě přestavuje</b><span>' + (na.length === boards.length ? 'Stránky' : esc(na.map(function (x) { return pname(x.page); }).join(', '))) + ' teď nejdou upravovat. Zkuste to prosím za pár minut znovu (obnovte stránku).</span></div>';
+    if (na.length) html += '<div class="vx-warn"><b>Web se právě přestavuje</b><span>' + esc(na.map(function (x) { return pname(x.page); }).join(', ')) + ' teď nejdou upravovat. Zkuste to prosím za pár minut znovu (obnovte stránku).</span></div>';
     var orph = orphanList();
     if (orph.length) html += '<div class="vx-warn"><b>' + orph.length + (orph.length === 1 ? ' úprava už nemá' : ' úpravy už nemají') + ' své místo</b><span>Text na webu se mezitím změnil, takže se tyto úpravy nezobrazují:</span>' +
       orph.map(function (o) { return '<div class="vx-h"><b>' + esc(short(o.value, 50) || 'obrázek') + '</b><small>' + esc(pname(o.page)) + '</small><button class="lnk" type="button" data-orph="' + esc(K(o.page, o.kind, o.anchor)) + '">Smazat</button></div>'; }).join('') + '</div>';
-    var b = cur, hk = Object.keys(saved).filter(function (k) { return !b || saved[k].page === b.page; }).sort(function (x, y) { return (saved[y].updated_at || '').localeCompare(saved[x].updated_at || ''); });
-    html += '<div><h4>Historie úprav' + (b ? ' – ' + esc(pname(b.page)) : ' – celý web') + '</h4><div class="vx-hi">' + (hk.length ? hk.map(function (k) { var s = saved[k];
-      return '<div class="vx-h"><b>' + esc(s.kind === 'image' ? 'Obrázek: ' + (s.alt || 'vyměněný') : s.kind === 'link' ? 'Odkaz → ' + s.value : short(s.value, 60)) + '</b><small>' + esc((b ? '' : pname(s.page) + ' · ') + when(s.updated_at)) + '</small>' +
+    var b = cur, hk = Object.keys(saved).filter(function (k) { return !b || saved[k].page === b.page || saved[k].page === '*'; }).sort(function (x, y) { return (saved[y].updated_at || '').localeCompare(saved[x].updated_at || ''); });
+    html += '<div><h4>Historie úprav' + (b ? ' – ' + esc(pname(b.page)) + ' a celý web' : ' – celý web') + '</h4><div class="vx-hi">' + (hk.length ? hk.map(function (k) { var s = saved[k];
+      var lab = s.kind === 'image' ? 'Obrázek: ' + (s.alt || 'vyměněný') : s.kind === 'bg' ? 'Pozadí sekce' : s.kind === 'link' ? 'Odkaz → ' + s.value : s.kind === 'meta' ? (s.anchor === 'title' ? 'Titulek: ' : 'Popis: ') + short(s.value, 50) : short(s.value, 60);
+      return '<div class="vx-h"><b>' + esc(lab) + '</b><small>' + esc((s.page === '*' ? 'Celý web · ' : b ? '' : pname(s.page) + ' · ') + when(s.updated_at)) + '</small>' +
         (pending[k] && pending[k].del ? '<span class="chip wait">vrátí se</span>' : '<button class="lnk" type="button" data-rev="' + esc(k) + '">Vrátit původní</button>') + '</div>'; }).join('') : '<div class="vx-empty">Na této stránce zatím nic upraveno není.</div>') + '</div></div>';
     side.innerHTML = html;
-    $$('[data-drop]', side).forEach(function (x) { x.onclick = function (e) { e.stopPropagation(); dropPending(x.closest('[data-k]').dataset.k); }; });
-    $$('.vx-c', side).forEach(function (x) { x.onclick = function () { jump(x.dataset.k); }; });
+    bindRows();
+    if (cur && !editing) bindSeo(cur);
     $$('[data-rev]', side).forEach(function (x) { x.onclick = function () { revert(x.dataset.rev); }; });
     $$('[data-orph]', side).forEach(function (x) { x.onclick = async function () { if (!confirm('Smazat tuto úpravu? Na webu se stejně nezobrazuje.')) return; await removeSaved(saved[x.dataset.orph] || {}); await loadSaved(); STATE.orphans = (STATE.orphans || []).filter(function (o) { return K(o.page, o.kind, o.anchor) !== x.dataset.orph; }); refresh(); toast('Smazáno'); }; });
-    if ($('#trev')) $('#trev').onclick = function () { var ed = editing; cancelText(); revert(K(ed.b.page, 'text', ed.a)); };
-    if ($('#lhref')) $('#lhref').onchange = function () {
+    if ($('#trev', side)) $('#trev', side).onclick = function () { var ed = editing; cancelText(); revert(K(ed.page, 'text', ed.a)); };
+    if ($('#lhref', side)) $('#lhref', side).onchange = function () {
       var ed = editing, v = this.value;
       if (v === '__x') { v = prompt('Adresa odkazu (https://… nebo stránka webu, např. kontakt.html):', currentHref(ed.b, ed.a, ed.el)) || ''; }
       var h = E.safeHref(v); if (!h) { if (v) toast('Tuhle adresu nejde použít.', true); return; }
-      var k = K(ed.b.page, 'link', ed.a), base = (saved[k] && saved[k].value) || (ed.b.raw[ed.a] && ed.b.raw[ed.a].href);
-      if (h === base) delete pending[k]; else pending[k] = { page: ed.b.page, kind: 'link', anchor: ed.a, value: h, alt: null, label: 'Odkaz → ' + h };
-      ed.el.setAttribute('href', h); refresh();
+      var k = K(ed.page, 'link', ed.a), base = (saved[k] && saved[k].value) || rawOf(ed.b, ed.a).href;
+      if (h === base) delete pending[k]; else pending[k] = { page: ed.page, kind: 'link', anchor: ed.a, value: h, alt: null, label: 'Odkaz → ' + h };
+      if (ed.page === '*') eachDoc('*', function (x) { E.findAll(x.doc, ed.a).forEach(function (el) { if (el.tagName === 'A') el.setAttribute('href', h); }); }); else ed.el.setAttribute('href', h);
+      refresh();
     };
   }
-  function currentHref(b, a, el) { var p = pending[K(b.page, 'link', a)]; return p ? p.value : el.getAttribute('href'); }
-  function linkOptions(curH) {
-    var opts = boards.map(function (b) { return [b.page, pname(b.page)]; }).concat([['blog.html', 'Blog'], ['tel:+420606309281', 'Zavolat 606 309 281'], ['mailto:helenapokorova@gmail.com', 'Napsat e-mail']]);
-    var has = opts.some(function (o) { return o[0] === curH; });
-    return (has ? '' : '<option value="' + esc(curH) + '" selected>' + esc(curH) + '</option>') + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === curH ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '<option value="__x">Jiná adresa…</option>';
+  function pendingHtml() {
+    var pk0 = Object.keys(pending);
+    return '<div><h4>Neuložené změny</h4><div class="vx-ch" id="pend">' + (pk0.length ? pk0.map(function (k) { return changeRow(k, pending[k], true); }).join('') : '<div class="vx-empty">Zatím žádné. Klikněte na text nebo obrázek na stránce.</div>') + '</div></div>';
+  }
+  function currentHref(b, a, el) { var p = pending[K(pk(b, a), 'link', a)]; return p ? p.value : el.getAttribute('href'); }
+  function linkOptions(curH, allowEmpty) {
+    var opts = boards.map(function (b) { return [b.page, pname(b.page)]; }).concat([['tel:+420606309281', 'Zavolat 606 309 281'], ['mailto:helenapokorova@gmail.com', 'Napsat e-mail']]);
+    var has = !curH || opts.some(function (o) { return o[0] === curH; });
+    return (allowEmpty ? '<option value=""' + (!curH ? ' selected' : '') + '>– bez odkazu –</option>' : '') + (has ? '' : '<option value="' + esc(curH) + '" selected>' + esc(curH) + '</option>') + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === curH ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '<option value="__x">Jiná adresa…</option>';
   }
   function jump(k) {
-    var p = pending[k] || saved[k]; if (!p) return; var b = byPage[p.page]; if (!b || !b.doc) return;
-    var el = b.doc.querySelector('[data-e="' + p.anchor + '"]'); var top = el ? Math.max(0, el.getBoundingClientRect().top - 140) : 0;
-    focusBoard(b, top);
-    if (el) setTimeout(function () { showHl(b, el); setTimeout(hideHl, 1600); }, 750);
+    var p = pending[k] || saved[k]; if (!p) return;
+    var b = p.page === '*' ? (cur || byPage['index.html']) : byPage[p.page]; if (!b) return;
+    if (p.kind === 'meta') { focusBoard(b); return; }
+    var go = function () {
+      var el = b.doc && b.doc.querySelector('[data-e="' + p.anchor + '"]'); var top = el ? Math.max(0, el.getBoundingClientRect().top - 140) : 0;
+      focusBoard(b, top);
+      if (el) setTimeout(function () { showHl(b, el, /^g?i:/.test(p.anchor) ? 'image' : 'text'); setTimeout(hideHl, 1600); }, 750);
+    };
+    if (b.ready) go(); else { focusBoard(b); var w = setInterval(function () { if (b.ready) { clearInterval(w); go(); } }, 200); setTimeout(function () { clearInterval(w); }, 15000); }
   }
-  function restoreEl(b, kind, a) {   // ukáže v iframu stav bez neuložené změny
-    var el = b.doc && b.doc.querySelector('[data-e="' + a + '"]'); if (!el) return;
-    var s = saved[K(b.page, kind, a)], r = b.raw[a] || {};
-    if (kind === 'text') { if (s) E.applyOne(b.doc, s); else if (el.getAttribute('data-em') === 'p') E.setPlain(el, plain(r.h)); else el.innerHTML = r.h || el.innerHTML; }
-    if (kind === 'image') { if (s) E.applyOne(b.doc, s); else { el.src = r.src; el.alt = r.alt; el.style.objectPosition = ''; } }
-    if (kind === 'link') { if (s) E.applyOne(b.doc, s); else if (r.href) el.setAttribute('href', r.href); }
+  function restoreEl(page, kind, a) {   // ukáže v iframech stav bez neuložené změny
+    eachDoc(page, function (b) {
+      E.findAll(b.doc, a).forEach(function (el) {
+        var s = saved[K(page, kind, a)], r = rawOf(b, a);
+        if (kind === 'text') { if (s) E.applyEl(b.doc, el, s); else if (el.getAttribute('data-em') === 'p') E.setPlain(el, plain(r.h)); else el.innerHTML = r.h || el.innerHTML; }
+        if (kind === 'image') { if (s) E.applyEl(b.doc, el, s); else { el.src = r.src; el.alt = r.alt; el.style.objectPosition = ''; } }
+        if (kind === 'bg') { if (s) E.applyEl(b.doc, el, s); else if (r.style) el.setAttribute('style', r.style); else el.removeAttribute('style'); }
+        if (kind === 'link') { if (s) E.applyEl(b.doc, el, s); else if (r.href) el.setAttribute('href', r.href); }
+      });
+    });
   }
-  function showOriginal(b, kind, a) {   // ukáže původní obsah z buildu (pro „vrátit původní“)
-    var el = b.doc && b.doc.querySelector('[data-e="' + a + '"]'); if (!el) return;
-    var o = STATE.orig && STATE.orig[b.page] && STATE.orig[b.page][kind === 'link' ? a + '#href' : a];
+  function showOriginal(page, kind, a) {   // ukáže původní obsah z buildu (pro „vrátit původní“)
+    var o = STATE.orig && STATE.orig[page] && STATE.orig[page][kind === 'link' ? a + '#href' : a];
     var baked = !!o;   // bez záznamu v edits-orig.json úprava ještě nebyla zapečená → HTML ze serveru je původní
-    var r = b.raw[a] || {};
-    if (kind === 'text') { var h = baked ? o.h : r.h; if (el.getAttribute('data-em') === 'p') E.setPlain(el, plain(h)); else el.innerHTML = h; }
-    if (kind === 'image') { el.src = baked ? o.src : r.src; el.alt = baked ? o.alt : r.alt; el.style.objectPosition = ''; }
-    if (kind === 'link') el.setAttribute('href', baked ? o.href : r.href);
+    eachDoc(page, function (b) {
+      var r = rawOf(b, a);
+      E.findAll(b.doc, a).forEach(function (el) {
+        if (kind === 'text') { var h = baked ? o.h : r.h; if (el.getAttribute('data-em') === 'p') E.setPlain(el, plain(h)); else el.innerHTML = h; }
+        if (kind === 'image') { el.src = baked ? o.src : r.src; el.alt = baked ? o.alt : r.alt; el.style.objectPosition = ''; }
+        if (kind === 'bg') { var st = baked ? o.style : r.style; if (st) el.setAttribute('style', st); else el.removeAttribute('style'); }
+        if (kind === 'link') el.setAttribute('href', baked ? o.href : r.href);
+      });
+    });
   }
   function dropPending(k) {
     var p = pending[k]; if (!p) return; delete pending[k];
-    var b = byPage[p.page]; if (b) restoreEl(b, p.kind, p.anchor); refresh();
+    if (p.kind !== 'meta') restoreEl(p.page, p.kind, p.anchor); refresh();
   }
   function revert(k) {
     var s = saved[k]; if (!s) { dropPending(k); return; }
-    var b = byPage[s.page];
-    pending[k] = { page: s.page, kind: s.kind, anchor: s.anchor, del: true, label: s.kind === 'image' ? 'obrázek' : short(s.value, 40) };
+    pending[k] = { page: s.page, kind: s.kind, anchor: s.anchor, del: true, label: s.kind === 'image' ? 'obrázek' : s.kind === 'bg' ? 'pozadí' : short(s.value, 40) };
     if (imgSel && imgSel.a === s.anchor) { imgSel.el.removeAttribute('data-hpe-on'); imgSel = null; hideHl(); }
-    if (b) showOriginal(b, s.kind, s.anchor);
+    if (s.kind !== 'meta') showOriginal(s.page, s.kind, s.anchor);
     refresh(); toast('Vráceno – potvrďte tlačítkem Uložit');
   }
   function discard() {
@@ -617,6 +961,7 @@
   }
   async function save() {
     finishText(); if (imgSel) imgCommit();
+    var mt = $('#mt', side), md = $('#md', side); if (mt && document.activeElement === mt) mt.dispatchEvent(new Event('change')); if (md && document.activeElement === md) md.dispatchEvent(new Event('change'));
     var ks = Object.keys(pending); if (!ks.length) return;
     $('#save').disabled = true; $('#st').textContent = 'Ukládám…';
     var ups = [], dels = [], now = new Date().toISOString();
@@ -635,6 +980,7 @@
     toast('Uloženo. Na webu natrvalo do 30 minut.');
   }
 
-  window.HPV = { boards: boards, pending: function () { return pending; }, saved: function () { return saved; }, view: view, focus: function (p, top) { focusBoard(byPage[p], top); }, store: function () { return STORE; }, base: function () { return BASE; } };
+  window.HPV = { boards: boards, pending: function () { return pending; }, saved: function () { return saved; }, view: view, focus: function (p, top) { focusBoard(byPage[p], top); }, store: function () { return STORE; }, base: function () { return BASE; },
+    cur: function () { return cur; }, live: function () { return boards.filter(function (b) { return b.iframe; }).map(function (b) { return b.page; }); }, apply: apply, toEdge: toEdge };
   boot();
 })();

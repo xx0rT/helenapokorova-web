@@ -85,3 +85,61 @@ kbd{font:500 .74rem var(--a);background:#fff;border:1px solid var(--line);border
 .vx-small{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:var(--bg);z-index:99}
 .vx-small-c{max-width:360px;text-align:center;display:grid;gap:12px;justify-items:center}.vx-small-c svg{width:48px;height:48px;color:var(--rust)}.vx-small-c h1{font-size:1.8rem}.vx-small-c p{color:var(--ink2);margin:0}
 .toast{z-index:80}
+
+/* ---- v2 (21. 12.): skupiny stránek, hledání, celý web, posuvník, šedé náhledy, SEO, pozadí ---- */
+.vx-q{display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:11px;background:var(--bg);border:1px solid var(--line2)}
+.vx-q svg{width:16px;height:16px;color:var(--mut);flex:none}.vx-q input{border:0;background:none;padding:9px 0;font-size:.86rem;box-shadow:none;outline:0}
+.vx-pl{gap:4px}
+.vx-grp summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 8px 6px;font:500 .74rem var(--a);text-transform:uppercase;letter-spacing:.07em;color:var(--ink2);border-radius:9px}
+.vx-grp summary::-webkit-details-marker{display:none}
+.vx-grp summary::before{content:"";width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(-45deg);transition:transform .2s;margin:0 2px}
+.vx-grp[open] summary::before{transform:rotate(45deg)}
+.vx-grp summary small{margin-left:auto;font-weight:400;color:var(--mut);letter-spacing:0}
+.vx-grp summary:hover{background:var(--line2)}
+.vx-none{color:var(--mut);font-size:.84rem;padding:6px 10px}
+.vx-site{display:grid;gap:6px;padding:12px;border-radius:14px;background:var(--bg)}
+.vx-site h4{margin:0 0 2px!important}.vx-site p{font-size:.78rem;margin:0 0 4px;line-height:1.4}
+.vx-site em{font-style:normal;font-size:.7rem;background:var(--amber-s);color:#8F6220;border-radius:99px;padding:1px 7px}
+.vx-site button{display:flex;align-items:center;gap:9px;border:0;background:#fff;border-radius:10px;padding:9px 10px;font-size:.84rem;color:var(--ink);cursor:pointer;text-align:left;box-shadow:inset 0 0 0 1px var(--line2)}
+.vx-site button:hover{box-shadow:inset 0 0 0 1px var(--rust)}.vx-site svg{width:17px;height:17px;color:var(--rust);flex:none}
+/* šedé náhledy stránek (nenačtené) a nadpisy skupin na plátně */
+.ab-ph{position:absolute;inset:0;background:#FBF8F2;display:flex;justify-content:center;padding-top:140px}
+.ab-ph>div{display:flex;flex-direction:column;align-items:center;gap:22px;width:70%}
+.ab-ph b{font:400 86px/1.05 var(--s);color:var(--ink);text-align:center;letter-spacing:-.02em}
+.ab-ph small{font:500 26px var(--a);color:var(--mut);text-transform:uppercase;letter-spacing:.12em}
+.ab-ph i{display:block;width:100%;height:26px;border-radius:13px;background:#EFE8DB}.ab-ph i:nth-of-type(2){width:82%}.ab-ph i:nth-of-type(3){width:64%}
+.ab-ld{font:400 24px var(--a);color:var(--mut);opacity:0;transition:opacity .3s}.ab.loading .ab-ld{opacity:1}
+.ab.live .ab-ph{display:none}
+.vx-world.far .ab-ph i{display:none}
+.grp{position:absolute;left:0;display:flex;align-items:baseline;gap:calc(14px / var(--z,1));font-size:calc(22px / var(--z,1));white-space:nowrap;color:var(--ink);transform:translateY(calc(-30px / var(--z,1)))}
+.grp b{font:400 1em var(--s)}.grp small{font-size:.6em;color:var(--mut)}
+/* posuvník aktuální stránky */
+.vx-sb{position:absolute;right:6px;top:12px;bottom:12px;width:14px;border-radius:99px;background:rgba(34,38,28,.08);z-index:5;cursor:pointer}
+.vx-sb i{position:absolute;left:2px;right:2px;top:0;border-radius:99px;background:rgba(34,38,28,.42);cursor:grab;transition:background .2s}
+.vx-sb:hover i,.vx-sb.on i{background:var(--rust)}.vx-sb.on i{cursor:grabbing}
+.vx-ends{position:absolute;right:28px;bottom:16px;display:grid;gap:6px;z-index:5}
+.vx-ends button{width:38px;height:38px;border-radius:12px;border:0;background:var(--panel);box-shadow:var(--sh);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.vx-ends button:hover{color:var(--rust)}.vx-ends svg{width:18px;height:18px}
+.vx-ends[hidden],.vx-sb[hidden]{display:none}
+.vx-load{visibility:hidden}
+/* zvýraznění: globální prvky, pozadí, dynamický obsah */
+.vx-hl.glob{border-color:#5A6C85;box-shadow:0 0 0 4px rgba(90,108,133,.16)}.vx-hl.glob span{background:#5A6C85}
+.vx-hl.bg{border:1.5px dashed rgba(34,38,28,.45);box-shadow:none}.vx-hl.bg span{background:rgba(34,38,28,.7)}
+.vx-hl.dyn{border-color:#8A8A80;box-shadow:0 0 0 4px rgba(0,0,0,.06)}.vx-hl.dyn span{background:#6B6B62}
+/* pravý panel: stránka, SEO, sekce, dynamický obsah */
+.vx-pg{display:grid;gap:12px}.vx-pg a{color:var(--rust)}
+.vx-ext{display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none}.vx-ext svg{width:16px;height:16px}
+.vx-seo{display:grid;gap:12px;padding:14px;border-radius:14px;border:1px solid var(--line2)}
+.vx-seo h4{display:flex;align-items:center;gap:6px;margin:0!important}.vx-seo h4 svg{width:15px;height:15px}
+.vx-snip{display:grid;gap:3px;padding:12px 14px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px var(--line2);font-family:arial,sans-serif}
+.vx-snip small{font-size:.74rem;color:#4D5156}.vx-snip b{font-weight:400;font-size:1.02rem;color:#1A0DAB;line-height:1.3}.vx-snip span{font-size:.8rem;color:#4D5156;line-height:1.45}
+.vx-cnt{float:right;font-variant-numeric:tabular-nums;color:var(--mut)}.vx-cnt.hi{color:#B33A2A;font-weight:500}
+.vx-seo textarea{min-height:84px;resize:vertical}
+.vx-tip{font-size:.78rem!important;line-height:1.45}
+.vx-dyn{display:grid;gap:6px;padding:14px;border-radius:14px;background:#EEECE6;color:#4C4C44;font-size:.85rem;line-height:1.45}.vx-dyn b{color:var(--ink)}
+.vx-seg{display:flex;gap:4px;padding:3px;border-radius:11px;background:var(--bg)}
+.vx-seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px 6px;font-size:.82rem;cursor:pointer;color:var(--ink2)}.vx-seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.vx-pv-e{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mut);font-size:.84rem;margin:0;padding:20px}
+.vx-annp{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--ann);color:#F4EFE6;font-size:.86rem}
+.vx-annp .ann-dot{width:8px;height:8px;border-radius:50%;background:#F4EFE6;opacity:.7;flex:none}.vx-annp u{margin-left:auto;white-space:nowrap}
+.vx-pp .lnk{justify-self:start}

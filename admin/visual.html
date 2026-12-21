@@ -1,6 +1,6 @@
 <!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Upravit web – administrace</title>
-<link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="visual.css?v=1219c"></head><body class="vx">
+<link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="visual.css?v=1221"></head><body class="vx">
 <div id="small" class="vx-small" hidden><div class="vx-small-c"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="1.6"/><path d="M8 20h8M12 16.5V20"/></svg>
 <h1>Upravujte na počítači</h1><p>Úpravy webu potřebují větší obrazovku. Otevřete prosím administraci na notebooku nebo počítači.</p><a class="b" href="index.html">Zpět do administrace</a></div></div>
 
@@ -24,9 +24,15 @@
       <button class="b g" id="discard" type="button" disabled>Zahodit</button>
       <button class="b" id="save" type="button" disabled><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Uložit</span></button></div>
   </header>
-  <aside class="vx-left"><h4>Stránky</h4><nav id="plist" class="vx-pl"></nav>
-    <div class="vx-help"><h4>Jak na to</h4><ol><li><b>Dvojklik</b> na stránku ji přiblíží.</li><li><b>Klikněte na text</b> a pište. Na obrázek – vyměníte fotku.</li><li>Nakonec <b>Uložit</b> vpravo nahoře.</li></ol>
-      <p>Posun: táhněte myší po šedé ploše nebo držte <kbd>mezerník</kbd>. Přiblížení: <kbd>Ctrl</kbd> + kolečko.</p></div></aside>
+  <aside class="vx-left"><h4>Stránky</h4>
+    <label class="vx-q"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><input type="search" id="pq" placeholder="Hledat stránku" autocomplete="off"></label>
+    <nav id="plist" class="vx-pl"></nav>
+    <div class="vx-site"><h4>Celý web</h4>
+      <p class="mut">Menu a patičku upravíte kliknutím přímo na ně na kterékoli stránce – změna platí všude. <em id="gcnt" hidden></em></p>
+      <button type="button" data-site="kontakt"><svg viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4.1-2 1.4a12 12 0 0 0 6.4 6.4l1.4-2 4.1 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>Kontakt (telefon, e-mail)</button>
+      <button type="button" data-site="oznameni"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 0 1 0 6"/></svg>Lišta s oznámením</button></div>
+    <div class="vx-help"><h4>Jak na to</h4><ol><li>Vlevo <b>vyberte stránku</b>.</li><li><b>Klikněte na text</b> a pište. Na obrázek – vyměníte fotku.</li><li>Nakonec <b>Uložit</b> vpravo nahoře.</li></ol>
+      <p>Posun stránkou: kolečko myši, dva prsty na touchpadu, posuvník vpravo nebo táhněte myší. Přiblížení: <kbd>Ctrl</kbd> + kolečko nebo sevření prstů.</p></div></aside>
   <div class="vx-vp" id="vp"><div class="vx-world" id="world"></div><div class="vx-ov" id="ov"><div class="vx-hl" id="hl"><span></span></div></div>
     <div class="vx-tb" id="tb" hidden>
       <button type="button" data-cmd="bold" title="Tučně (Ctrl B)"><b>B</b></button>
@@ -38,9 +44,11 @@
       <button type="button" data-cmd="done" class="vx-tb-t vx-tb-ok">Hotovo</button>
       <form class="vx-lf" id="lf" hidden><input name="href" placeholder="Adresa odkazu, např. kontakt.html nebo https://…" autocomplete="off"><button class="b" type="submit">Vložit</button><button class="lnk" type="button" data-unlink>Odebrat odkaz</button></form>
     </div>
-    <div class="vx-load" id="load"><span></span>Načítám stránky…</div>
+    <div class="vx-load" id="load"><span></span>Načítám stránku…</div>
+    <div class="vx-sb" id="sbar" hidden><i></i></div>
+    <div class="vx-ends" id="ends"><button type="button" id="toTop" title="Na začátek stránky (Home)"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg></button><button type="button" id="toEnd" title="Na konec stránky (End)"><svg viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/></svg></button></div>
   </div>
   <aside class="vx-right" id="side"></aside>
 </div>
 <div class="toast" id="toast" hidden></div>
-<script src="../config.js"></script><script src="supabase.js"></script><script src="../js/gsap.min.js"></script><script>window.HPEditsNoAuto = true;</script><script src="../edits-live.js?v=1219c"></script><script src="visual.js?v=1219c"></script></body></html>
+<script src="../config.js"></script><script src="supabase.js"></script><script src="../js/gsap.min.js"></script><script>window.HPEditsNoAuto = true;</script><script src="../edits-live.js?v=1221"></script><script src="visual.js?v=1221"></script></body></html>
