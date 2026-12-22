@@ -10,6 +10,7 @@
   function sanitize(v, doc) {
     doc = doc || document;
     var t = doc.createElement('template'); t.innerHTML = String(v || '');
+    function inside(dst, tag) { for (var x = dst; x; x = x.parentNode) if (x.nodeType === 1 && x.tagName.toLowerCase() === tag) return true; return false; }
     function walk(src, dst) {
       [].forEach.call(src.childNodes, function (n) {
         if (n.nodeType === 3) { dst.appendChild(doc.createTextNode(n.nodeValue)); return; }
@@ -17,6 +18,7 @@
         var tag = MAP[n.tagName];
         if (!tag) { if (!/^(SCRIPT|STYLE|TEMPLATE|IFRAME|OBJECT)$/.test(n.tagName)) walk(n, dst); return; }   // nepovolená značka → jen její text
         if (tag === 'br') { dst.appendChild(doc.createElement('br')); return; }
+        if (inside(dst, tag)) { walk(n, dst); return; }   // <strong><strong>… (dvakrát Ctrl+B), odkaz v odkazu → jedna značka
         if (tag === 'a') {
           var h = safeHref(n.getAttribute('href')); if (!h) { walk(n, dst); return; }
           var a = doc.createElement('a'); a.setAttribute('href', h);
@@ -28,6 +30,7 @@
       });
     }
     var out = doc.createElement('div'); walk(t.content, out);
+    [].slice.call(out.querySelectorAll('strong,em,small,sup,sub')).forEach(function (e) { if (!e.textContent.trim() && !e.querySelector('br')) e.parentNode.removeChild(e); });   // prázdné formátování
     return out.innerHTML.trim();
   }
   function imgUrl(v) {
@@ -68,7 +71,9 @@
     }
     if (e.kind === 'image' && el.tagName === 'IMG') {
       var u = imgUrl(e.value); if (!u.src) return false;
-      el.removeAttribute('srcset'); el.removeAttribute('sizes'); el.src = u.src;
+      el.removeAttribute('srcset'); el.removeAttribute('sizes');
+      if (el.getAttribute('loading') === 'lazy' && el.getBoundingClientRect().top < (el.ownerDocument.defaultView.innerHeight || 900) * 2) el.removeAttribute('loading');   // líný obrázek u okna by novou fotku ukazoval pozdě
+      if (el.getAttribute('src') !== u.src) el.src = u.src;
       if (e.alt) el.alt = e.alt;
       el.style.objectPosition = u.pos || '';
       if (el.parentNode && el.parentNode.tagName === 'PICTURE') [].slice.call(el.parentNode.querySelectorAll('source')).forEach(function (s) { s.remove(); });
@@ -88,10 +93,18 @@
   var c = meta.content.split('|'), since = c[0] === '0' ? '' : c[0], store = c[1] === 's' ? 's' : 't', pg = page();
   var K = 'hpe:' + pg + ':' + since, cached = null;
   try { cached = JSON.parse(sessionStorage.getItem(K) || 'null'); } catch (x) {}
-  function run(rows) { rows.forEach(function (e) { if (!since || (e.updated_at || '') > since) applyOne(document, e); }); }
+  // novější než poslední zapečení → použít; starší jen tehdy, když stránka ukazuje něco jiného (např. špatně nastavené hodiny v počítači, ze kterého se ukládalo)
+  function differs(e) {
+    var els = e.kind === 'meta' ? [] : findAll(document, e.anchor); if (!els.length) return false; var el = els[0];
+    if (e.kind === 'image') { var u = imgUrl(e.value); return !!u.src && el.getAttribute('src') !== u.src; }
+    if (e.kind === 'text') { var d = document.createElement('div'); d.innerHTML = sanitize(e.value); var a = d.textContent.replace(/\s+/g, ' ').trim(), b = el.textContent.replace(/\s+/g, ' ').trim(); return !!a && a !== b; }
+    if (e.kind === 'link') { var h = safeHref(e.value); return !!h && el.getAttribute('href') !== h; }
+    return false;
+  }
+  function run(rows) { rows.forEach(function (e) { if (!since || (e.updated_at || '') > since || differs(e)) applyOne(document, e); }); }
   if (cached && Date.now() - cached.t < 12e4) { run(cached.r); return; }
   // úpravy této stránky + úpravy kostry webu (menu, patička) uložené pod page='*'
-  var H = { headers: { apikey: HP.key, Authorization: 'Bearer ' + HP.key } }, gt = since ? '&updated_at=gt.' + encodeURIComponent(since) : '';
+  var H = { headers: { apikey: HP.key, Authorization: 'Bearer ' + HP.key } }, gt = '';   // všechny úpravy stránky (kvůli differs) – je jich málo
   var qs = store === 't'
     ? ['page_edits?select=kind,anchor,value,alt,updated_at&page=in.(' + encodeURIComponent('"' + pg + '","*"') + ')' + gt]
     : ['settings?select=value&key=like.' + encodeURIComponent('pe|' + pg + '|*'), 'settings?select=value&key=like.' + encodeURIComponent('pe|_|*')];

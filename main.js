@@ -307,8 +307,20 @@ function common() {
   hovers();
 }
 
+/* 22. 12.: Spolupráce s koňmi (dva koně se kreslí linkou) + karty zpětných vazeb */
+function coop() {
+  $$('.hp-co').forEach(sec => {
+    const ps = $$('.hp-co-ill path', sec); gsap.set(ps, { strokeDasharray: 1, strokeDashoffset: 1 });
+    const tl = gsap.timeline({ paused: true }).to($('.hp-co-g', sec), { strokeDashoffset: 0, duration: 1.4, ease: 'power2.inOut' })
+      .to($('.hp-co-a', sec), { strokeDashoffset: 0, duration: 2.6, ease: 'power2.inOut' }, .1).to($('.hp-co-b', sec), { strokeDashoffset: 0, duration: 2.6, ease: 'power2.inOut' }, .45);
+    ScrollTrigger.create({ trigger: sec, start: 'top 75%', once: true, onEnter: () => tl.play() });
+    gsap.fromTo($$('.hp-co-t > *', sec), { y: 28, opacity: 0 }, { y: 0, opacity: 1, stagger: .08, duration: .9, overwrite: true, scrollTrigger: { trigger: sec, start: 'top 78%', once: true } });   // overwrite: .u-act animuje i úvod (hero)
+  });
+  rise('.tm-c', { y: 40 });
+}
+
 function start() {
-  (PG[page] || ($('.sd-h') ? semDetail : $('.art, .at') ? article : () => {}))(); common();
+  (PG[page] || ($('.sd-h') ? semDetail : $('.art, .at') ? article : () => {}))(); common(); coop();
   addEventListener('load', () => ScrollTrigger.refresh());
 }
 document.fonts.ready.then(start);

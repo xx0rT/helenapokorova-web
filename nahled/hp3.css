@@ -94,3 +94,44 @@
 .p-404 main{padding-top:clamp(120px,14vw,170px)}
 .ok-w.nf a.btn{color:var(--chalk,#F4EFE6)}
 .nf-a{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin-top:28px}
+
+/* ===================== 22. 12. – Spolupráce s koňmi, zpětné vazby ===================== */
+.hp-co{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(30px,5vw,90px);align-items:center;padding:clamp(80px,10vw,140px) var(--wrap);background:var(--chalk)}
+.hp-co .h2{max-width:14ch}
+.hp-co-l{margin:26px 0 0;max-width:33ch;font:400 clamp(1.28rem,1.85vw,1.66rem)/1.4 var(--s);letter-spacing:-.012em;color:var(--ink);text-wrap:pretty}
+.hp-co-p{margin:18px 0 0;max-width:40ch;font-size:1.06rem;color:var(--ink2)}
+.hp-co .u-act{margin-top:34px;gap:14px 18px}
+.hp-co-f{margin:0}
+.hp-co-ill{display:block;width:100%;height:auto;overflow:visible}
+.hp-co-ill path{stroke-width:8}.hp-co-a{stroke:var(--ink)}.hp-co-b{stroke:var(--rust)}.hp-co-ill .hp-co-g{stroke:var(--line);stroke-width:7}   /* tloušťka v jednotkách kresby (viewBox 3760) ≈ 1,5 px */
+.hp-co-s{background:var(--paper2) var(--grain);padding-top:clamp(70px,8vw,110px);padding-bottom:clamp(70px,8vw,110px)}
+.hp-co-s .hp-co-l{font-size:clamp(1.18rem,1.6vw,1.45rem)}
+@media (max-width:900px){.hp-co{grid-template-columns:1fr;gap:34px}.hp-co-f{max-width:560px}.hp-co-ill path{stroke-width:12}.hp-co-ill .hp-co-g{stroke-width:9}}
+
+.hp-tm{background:var(--chalk);padding:clamp(80px,10vw,140px) 0 clamp(70px,9vw,120px)}
+.hp-tm-h{display:flex;justify-content:space-between;align-items:flex-end;gap:24px 40px;flex-wrap:wrap;padding:0 var(--wrap);margin-bottom:clamp(30px,4vw,52px)}
+.hp-tm-h .h2{max-width:16ch}
+.hp-tm-k,.zv2 .hp-tm-k{margin:0 0 14px;font:500 .78rem var(--a);letter-spacing:.12em;text-transform:uppercase;color:var(--rust)}
+.hp-tm-a{display:flex;align-items:center;gap:20px}
+.tm-nav{display:flex;gap:8px}.tm-nav[hidden]{display:none}
+.tm-b{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.tm-b .ic{width:20px;height:20px}.tm-b:hover{background:var(--ink);color:var(--chalk);border-color:var(--ink)}.tm-b:disabled{opacity:.3;pointer-events:none}
+.tm-track{display:grid;grid-auto-flow:column;grid-auto-columns:max(300px,calc((100% - 48px) / 3));gap:24px;align-items:stretch;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 var(--wrap);padding:4px var(--wrap) 18px;scrollbar-width:none}
+.tm-track::-webkit-scrollbar{display:none}
+.tm-c{position:relative;display:flex;flex-direction:column;gap:22px;margin:0;padding:clamp(26px,2.6vw,38px);border-radius:4px;background:var(--paper);scroll-snap-align:start}
+.tm-f{margin:0}.tm-f img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:3px}
+.tm-q{position:relative;margin:0;padding-top:30px}
+.tm-q::before{content:"“";position:absolute;left:-3px;top:-14px;font:400 4.6rem/1 var(--s);color:var(--rust)}
+.tm-q p{margin:0 0 .75em;font:400 clamp(1.06rem,1.25vw,1.2rem)/1.52 var(--s);letter-spacing:-.005em;color:var(--ink);text-wrap:pretty}.tm-q p:last-child{margin:0}
+.tm-who{display:grid;gap:3px;margin-top:auto;padding-top:18px;border-top:1px solid var(--line);font-size:.92rem;line-height:1.35}
+.tm-who b{font-weight:500}.tm-who span{color:var(--mut)}
+.tm-chat{background:var(--moss) var(--grain);color:var(--chalk)}
+.tm-ph{display:grid;gap:10px;justify-items:start}
+.tm-ph-top{margin:0 0 4px;font:500 .76rem var(--a);letter-spacing:.1em;text-transform:uppercase;color:var(--sage)}
+.tm-bub{margin:0;max-width:94%;padding:11px 15px;border-radius:18px 18px 18px 5px;background:var(--chalk);color:var(--ink);font-size:.98rem;line-height:1.45}
+.tm-bimg{padding:4px;width:78%}.tm-bimg img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:14px}
+.tm-chat .tm-who{border-color:var(--lineL)}.tm-chat .tm-who span{color:var(--sage)}
+.zv2{padding:10px var(--g) clamp(80px,10vw,130px)}
+.tm-grid{columns:2 380px;column-gap:24px}.tm-grid .tm-c{break-inside:avoid;margin:0 0 24px;display:flex}
+.zv2-a{display:flex;align-items:center;gap:16px 28px;flex-wrap:wrap;margin-top:24px}
+@media (max-width:900px){.tm-track{grid-auto-columns:86%;gap:14px;scroll-padding:0 var(--g)}.hp-tm-a{width:100%;justify-content:space-between}}

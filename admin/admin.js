@@ -24,7 +24,9 @@
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>', coin: '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-1-1.6-1.5-2.8-1.5-1.6 0-2.8.8-2.8 2.1 0 3 5.8 1.4 5.8 4.4 0 1.3-1.3 2.1-3 2.1-1.3 0-2.5-.6-3-1.6M12 6v1.7M12 16.3V18"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', chev: '<path d="M9 6l6 6-6 6"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>', dl: '<path d="M12 4v11M7 10l5 5 5-5M5 19h14"/>',
     img: '<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20 16l-5-5-8 8"/>', file: '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    doc: '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 12h5M10 15.5h5"/>'
+    doc: '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 12h5M10 15.5h5"/>',
+    quote: '<path d="M5 18.5V13c0-4 2-6.5 5.5-7.5M13.5 18.5V13c0-4 2-6.5 5.5-7.5M5 13h4.5v5.5H5zM13.5 13H18v5.5h-4.5z"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    trash: '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>'
   };
   var ic = function (n, cls) { return '<svg viewBox="0 0 24 24"' + (cls ? ' class="' + cls + '"' : '') + '>' + I[n] + '</svg>'; };
 
@@ -70,7 +72,7 @@
 
   // ---------- navigace ----------
   var TABS = [['prehled', 'Přehled', 'home'], ['objednavky', 'Objednávky', 'cart'], ['odberatele', 'Odběratelé', 'users'], ['test', 'Online testy', 'quiz'],
-    ['produkty', 'Produkty', 'box'], ['blog', 'Blog', 'pen'], ['seo', 'SEO', 'search'], ['newsletter', 'Newsletter', 'doc'], ['osloveni', 'Oslovení klubů', 'users'], ['terminy', 'Semináře', 'cal'], ['nastaveni', 'Nastavení', 'cog']];
+    ['produkty', 'Produkty', 'box'], ['blog', 'Blog', 'pen'], ['zpetne-vazby', 'Zpětné vazby', 'quote'], ['seo', 'SEO', 'search'], ['newsletter', 'Newsletter', 'doc'], ['osloveni', 'Oslovení klubů', 'users'], ['terminy', 'Semináře', 'cal'], ['nastaveni', 'Nastavení', 'cog']];
   function buildNav() {
     if ($('.tab')) return;
     $('#tabs').insertAdjacentHTML('beforeend', TABS.map(function (t) { return '<a class="tab" href="#' + t[0] + '" data-t="' + t[0] + '">' + ic(t[2]) + '<span>' + t[1] + '</span></a>'; }).join(''));
@@ -682,6 +684,90 @@
   };
 
   // ---------- NASTAVENÍ ----------
+  // ---------- zpětné vazby (22. 12. 2026) ----------
+  // settings „testimonials“ = { v: čas uložení, items: [{ id, text, name, about, img, chat, chat_title, home, show }] }
+  // web (build5.py + tm.js) je ukazuje na úvodu (home) a na stránce Zpětné vazby (show); pořadí = pořadí v seznamu.
+  var TM_KEY = 'testimonials';
+  function tmImg(p) { return !p ? '' : /^https?:/.test(p) ? p : '../' + p; }
+  function tmShrink(file) {   // max 1600 px, WebP
+    return new Promise(function (ok) {
+      var im = new Image(); im.onload = function () { var k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(function (b) { ok(b || file); }, 'image/webp', .85); }; im.onerror = function () { ok(file); }; im.src = URL.createObjectURL(file);
+    });
+  }
+  V['zpetne-vazby'] = async function () {
+    var r = chk(await sb.from('settings').select('value').eq('key', TM_KEY).maybeSingle());
+    var D = r && r.value && Array.isArray(r.value.items) ? r.value : { v: '', items: [] }, items = D.items;
+    async function store(msg) {
+      D = { v: new Date().toISOString(), items: items };
+      chk(await sb.from('settings').upsert({ key: TM_KEY, value: D }));
+      toast(msg || 'Uloženo – na webu hned'); paint();
+    }
+    function row(t, i) {
+      var ex = String(t.text || '').replace(/\s+/g, ' ').trim(); if (ex.length > 240) ex = ex.slice(0, 239) + '…';
+      return '<article class="card tm-r' + (t.show === false ? ' off' : '') + '" data-i="' + i + '">' + (t.img ? '<span class="tm-r-im" style="background-image:url(\'' + esc(tmImg(t.img)) + '\')"></span>' : '<span class="tm-r-im q">' + ic('quote') + '</span>') +
+        '<div class="tm-r-t"><p>„' + esc(ex) + '“</p><small><b>' + esc(t.name || '') + '</b>' + (t.about ? ' · ' + esc(t.about) : '') + '</small>' +
+        '<div class="tm-r-ch">' + (t.show === false ? '<span class="chip off">Skrytá – na webu není</span>' : '<span class="chip ok">Na webu</span>') + (t.show !== false && t.home !== false ? '<span class="chip ok">Na úvodu</span>' : '') + (t.chat ? '<span class="chip">Jako zpráva</span>' : '') + '</div></div>' +
+        '<div class="tm-r-a"><button class="ic-b" type="button" data-mv="-1" title="Posunout výš"' + (i ? '' : ' disabled') + '>' + ic('up') + '</button><button class="ic-b" type="button" data-mv="1" title="Posunout níž"' + (i < items.length - 1 ? '' : ' disabled') + '>' + ic('down') + '</button>' +
+        '<button class="b g" type="button" data-ed>Upravit</button><button class="ic-b" type="button" data-del title="Smazat">' + ic('trash') + '</button></div></article>';
+    }
+    function paint() {
+      var nh = items.filter(function (t) { return t.show !== false && t.home !== false; }).length;
+      main.innerHTML = head('Zpětné vazby', items.length ? items.length + ' na webu · ' + nh + ' na úvodní stránce. Pořadí změníte šipkami.' : 'Co o seminářích a ošetření píšou lidé', '<button class="b" id="tmadd" type="button">' + ic('plus') + 'Přidat zpětnou vazbu</button>') +
+        (items.length ? '<div class="tm-l">' + items.map(row).join('') + '</div>' : empty('quote', 'Zatím tu nic není. Přidejte první zpětnou vazbu.')) +
+        '<p class="mut tm-tip">Uložené změny se na webu ukážou hned. Na úvodu jsou zpětné vazby s volbou „Na úvodu“, na stránce <a href="../zpetne-vazby.html" target="_blank">Zpětné vazby</a> všechny, které nejsou skryté.</p>';
+      $('#tmadd').onclick = function () { edit(-1); };
+      $$('.tm-r', main).forEach(function (el) {
+        var i = +el.dataset.i;
+        $('[data-ed]', el).onclick = function () { edit(i); };
+        $('[data-del]', el).onclick = async function () { if (!confirm('Smazat zpětnou vazbu od ' + (items[i].name || '') + '? Z webu zmizí.')) return; items.splice(i, 1); await store('Smazáno'); };
+        $$('[data-mv]', el).forEach(function (b) { b.onclick = async function () { var j = i + +b.dataset.mv; if (j < 0 || j >= items.length) return; var x = items[i]; items[i] = items[j]; items[j] = x; await store('Pořadí uloženo'); }; });
+      });
+    }
+    function edit(i) {
+      var t = i >= 0 ? Object.assign({}, items[i]) : { id: 'tm' + Date.now().toString(36), text: '', name: '', about: '', img: '', chat: false, chat_title: '', home: true, show: true };
+      var sw = function (k, l, hint, on) { return '<label class="sw full"><input type="checkbox" name="' + k + '"' + (on ? ' checked' : '') + '><i></i><span><b>' + l + '</b>' + (hint ? '<small>' + hint + '</small>' : '') + '</span></label>'; };
+      openDrawer(i >= 0 ? 'Upravit zpětnou vazbu' : 'Nová zpětná vazba', '<form class="stack tm-f" novalidate>' +
+        '<label class="fl full"><span>Text zpětné vazby <small>– odstavce oddělte prázdným řádkem</small></span><textarea name="text" style="min-height:190px" placeholder="Sem vložte, co Vám napsali…">' + esc(t.text) + '</textarea></label>' +
+        '<div class="grid2"><label class="fl"><span>Jméno</span><input name="name" value="' + esc(t.name) + '" placeholder="např. Jana + Bella"></label>' +
+        '<label class="fl"><span>Seminář nebo ošetření <small>(nepovinné)</small></span><input name="about" value="' + esc(t.about) + '" list="tm-ab" placeholder="např. seminář Komunikace s koňmi"></label></div>' +
+        '<datalist id="tm-ab"><option value="po chiropraxi"><option value="seminář Komunikace s koňmi"><option value="seminář Somatopsychologie koní"><option value="seminář Tanec s koněm"><option value="seminář Vědomá fyzioterapie koní"><option value="seminář 5 rolí pastevce"><option value="seminář Asertivita a hranice"><option value="Pouť s koněm"><option value="online konzultace"></datalist>' +
+        '<div class="fl full"><span>Fotka <small>(nepovinné – jen se svolením)</small></span><div class="tm-ph-e"><span class="dz"><input type="file" accept="image/*" id="tmfile"><span class="dz-th" id="tmth"' + (t.img ? ' style="background-image:url(\'' + esc(tmImg(t.img)) + '\')"' : '') + '>' + (t.img ? '' : ic('img')) + '</span><span class="dz-t"><b id="tmlb">' + (t.img ? 'Nahrát jinou fotku' : 'Vybrat nebo přetáhnout fotku') + '</b><small>JPG, PNG nebo WebP – zmenší se samo</small></span></span>' +
+        '<button class="lnk" type="button" id="tmnoimg"' + (t.img ? '' : ' hidden') + '>Odebrat fotku</button></div></div>' +
+        sw('show', 'Zobrazit na webu', 'Vypnuté = schovaná, nikde se neukazuje.', t.show !== false) +
+        sw('home', 'Zobrazit i na úvodní stránce', 'V sekci „Co píšou lidé“ na úvodu.', t.home !== false) +
+        sw('chat', 'Zobrazit jako zprávu z chatu', 'Pro zpětné vazby z Messengeru nebo WhatsAppu – každý odstavec bude jedna bublina.', !!t.chat) +
+        '<label class="fl full tm-cht"' + (t.chat ? '' : ' hidden') + '><span>Název chatu nebo skupiny</span><input name="chat_title" value="' + esc(t.chat_title || '') + '" placeholder="např. Nebřichačky"></label>' +
+        '<div class="dr-ft">' + (i >= 0 ? '<button class="b g" type="button" id="tmdel">Smazat</button>' : '') + '<button class="b" type="submit">' + (i >= 0 ? 'Uložit změny' : 'Přidat na web') + '</button></div></form>',
+        function (b) {
+          var f = $('form', b);
+          f.chat.onchange = function () { $('.tm-cht', b).hidden = !this.checked; };
+          $('#tmfile', b).onchange = async function () {
+            var file = this.files[0]; if (!file) return;
+            if (!/^image\//.test(file.type)) return toast('Tohle není obrázek', true);
+            $('#tmlb', b).textContent = 'Nahrávám…';
+            var blob = await tmShrink(file), path = 'site/' + Date.now() + '-zpetna-vazba.webp';
+            var up = await sb.storage.from('media').upload(path, blob, { contentType: 'image/webp', cacheControl: '31536000' });
+            if (up.error) { $('#tmlb', b).textContent = 'Vybrat nebo přetáhnout fotku'; return toast('Nahrání se nepovedlo: ' + up.error.message, true); }
+            t.img = media(path); $('#tmth', b).style.backgroundImage = 'url(\'' + t.img + '\')'; $('#tmth', b).innerHTML = ''; $('#tmlb', b).textContent = 'Nahrát jinou fotku'; $('#tmnoimg', b).hidden = false;
+          };
+          $('#tmnoimg', b).onclick = function () { t.img = ''; $('#tmth', b).style.backgroundImage = ''; $('#tmth', b).innerHTML = ic('img'); this.hidden = true; $('#tmlb', b).textContent = 'Vybrat nebo přetáhnout fotku'; };
+          if ($('#tmdel', b)) $('#tmdel', b).onclick = async function () { if (!confirm('Smazat tuto zpětnou vazbu? Z webu zmizí.')) return; items.splice(i, 1); closeDrawer(); await store('Smazáno'); };
+          f.onsubmit = async function (e) {
+            e.preventDefault();
+            t.text = f.text.value.replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(); t.name = f.name.value.trim(); t.about = f.about.value.trim();
+            t.show = f.show.checked; t.home = f.home.checked; t.chat = f.chat.checked; t.chat_title = f.chat_title.value.trim();
+            if (!t.text) return toast('Napište text zpětné vazby', true);
+            if (!t.name) return toast('Napište jméno (nebo třeba jen křestní jméno a jméno koně)', true);
+            var sb0 = $('[type=submit]', f); sb0.disabled = true;
+            if (i >= 0) items[i] = t; else items.unshift(t);
+            try { await store(i >= 0 ? 'Zpětná vazba uložena – na webu hned' : 'Zpětná vazba přidána – na webu hned'); closeDrawer(); } catch (x) { sb0.disabled = false; if (i < 0) items.shift(); }
+          };
+        });
+    }
+    paint();
+  };
+
   V.nastaveni = async function () {
     var R = await Promise.all([sb.from('settings').select('*'), sb.auth.getUser(), sb.from('subscribers').select('id', { count: 'exact', head: true }).is('unsubscribed_at', null)]);
     var st = chk(R[0]), me = (R[1].data || {}).user || {}, subN = R[2].count || 0;
