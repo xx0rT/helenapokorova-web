@@ -433,9 +433,9 @@
       '.hpdyn-b{position:absolute;z-index:9998;display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;background:#22261C;color:#F4EFE6;font:500 15px/1.2 system-ui,sans-serif;box-shadow:0 8px 20px -8px rgba(0,0,0,.4);pointer-events:none;white-space:nowrap}' +
       '.hpdyn-b::before{content:"";width:8px;height:8px;border-radius:50%;background:#C4892F}' +
       // režim „Ukázat skryté texty“: popisky po najetí myší (např. na koni) natrvalo vidět, čárkovaně orámované
-      'html.hpe-sh [data-hpe-hider]{opacity:1!important;visibility:visible!important}html.hpe-sh .u-spot i{transform:none!important}html.hpe-sh .u-spot b{opacity:1!important;transform:none!important}' +
+      'html.hpe-sh [data-hpe-hider]{opacity:1!important;visibility:visible!important}html.hpe-sh [data-hpe-hider-h]{height:auto!important;overflow:visible!important}html.hpe-sh [data-hpe-hider-x]{transform:none!important;flex-wrap:wrap!important;width:auto!important;max-width:100%!important;row-gap:60px!important}html.hpe-sh [data-hpe-hider-xa]{height:auto!important;max-height:none!important;overflow:visible!important;transform:none!important;position:relative!important;top:auto!important;left:auto!important;padding-bottom:0!important}html.hpe-sh section[data-hpe-hider-xa]{padding-bottom:clamp(80px,9vw,120px)!important}html.hpe-sh .u-spot i{transform:none!important}html.hpe-sh .u-spot b{opacity:1!important;transform:none!important}' +
       'html.hpe-sh .u-spot:hover{z-index:5}html.hpe-sh .u-spot b{box-shadow:0 0 0 1.5px #F4EFE6}' +
-      'html.hpe-sh [data-hpe-hid="po najetí myší"]{outline:1.5px dashed #5A6C85;outline-offset:3px}[data-hpe-rv]{outline:2px solid #A3492A!important;outline-offset:4px}';
+      'html.hpe-sh [data-hpe-hid="po najetí myší"],html.hpe-sh [data-hpe-hider-h]{outline:1.5px dashed #5A6C85;outline-offset:3px}[data-hpe-rv]{outline:2px solid #A3492A!important;outline-offset:4px}';
     doc.head.appendChild(st);
     freeze(win); freezeVh(doc, win);
     // úpravy uložené po poslední přestavbě (zapečené už v HTML jsou) + neuložené
@@ -781,15 +781,21 @@
       var cs = win.getComputedStyle(n);
       if (cs.display === 'none') return 'skrytý (třeba jen v mobilu)';
       if (cs.visibility === 'hidden' || parseFloat(cs.opacity) < .05) { n.setAttribute('data-hpe-hider', ''); return 'po najetí myší'; }
+      if (n !== el && /hidden|clip/.test(cs.overflow + cs.overflowY) && n.getBoundingClientRect().height < 2) { n.setAttribute('data-hpe-hider-h', ''); return 'rozbalovací'; }   // sbalený řádek (program semináře…)
     }
     var r = el.getBoundingClientRect(); if (!r.width || !r.height) return 'skrytý';
+    var W = doc.documentElement.clientWidth;
+    if (r.right < 2 || r.left > W - 2) {   // vodorovný posuvný pás (Jak ošetření probíhá…) – v editoru je vidět jen jeho konec
+      for (var t = el.parentElement; t && t !== doc.body; t = t.parentElement) { var tf = win.getComputedStyle(t).transform; if (tf && tf !== 'none' && t.scrollWidth > W * 1.2) { t.setAttribute('data-hpe-hider-x', ''); for (var u = t.parentElement; u && u.tagName !== 'MAIN' && u !== doc.body; u = u.parentElement) u.setAttribute('data-hpe-hider-xa', ''); break; } }
+      return 'posuvný pás – mimo obrazovku';
+    }
     return '';
   }
   function scanHidden(b) {   // označí skryté texty (data-hpe-hid = důvod); měří se bez režimu „ukázat skryté“
     var doc = b.doc, win = b.win; if (!doc || !doc.body || doc.querySelector('[data-hpe-rv]')) return;
     var root = doc.documentElement, on = root.classList.contains('hpe-sh'); root.classList.remove('hpe-sh');
-    $$('[data-hpe-hid]', doc).forEach(function (x) { x.removeAttribute('data-hpe-hid'); }); $$('[data-hpe-hider]', doc).forEach(function (x) { x.removeAttribute('data-hpe-hider'); });
-    $$('[data-e]', doc).forEach(function (el) { var a = el.getAttribute('data-e'); if (/^(g?i|b):/.test(a)) return; var w = whyHidden(doc, win, el); if (w) el.setAttribute('data-hpe-hid', w); });
+    $$('[data-hpe-hid]', doc).forEach(function (x) { x.removeAttribute('data-hpe-hid'); }); $$('[data-hpe-hider],[data-hpe-hider-h],[data-hpe-hider-x],[data-hpe-hider-xa]', doc).forEach(function (x) { ['', '-h', '-x', '-xa'].forEach(function (k) { x.removeAttribute('data-hpe-hider' + k); }); });
+    $$('[data-e]', doc).forEach(function (el) { var a = el.getAttribute('data-e'); if (/^b:/.test(a)) return; var w = whyHidden(doc, win, el); if (w) el.setAttribute('data-hpe-hid', w); });
     if (on) root.classList.add('hpe-sh');
   }
   function applySH(b) { if (b.doc) b.doc.documentElement.classList.toggle('hpe-sh', SH); }
@@ -808,6 +814,8 @@
         if (cs.display === 'none') st(n, 'display', n.tagName === 'LI' ? 'list-item' : /^(SPAN|B|STRONG|EM|SMALL|A|I|CITE)$/.test(n.tagName) ? 'inline-block' : 'block');
         if (cs.visibility === 'hidden') st(n, 'visibility', 'visible');
         if (parseFloat(cs.opacity) < .05) st(n, 'opacity', '1');
+        if (n !== el && /hidden|clip/.test(cs.overflow + cs.overflowY) && n.getBoundingClientRect().height < 2) { st(n, 'height', 'auto'); st(n, 'overflow', 'visible'); }
+        if (n.hasAttribute('data-hpe-hider-x')) { st(n, 'transform', 'none'); st(n, 'flex-wrap', 'wrap'); st(n, 'width', 'auto'); st(n, 'max-width', '100%'); }
       })(n);
     }
     el.setAttribute('data-hpe-rv', ''); rec.push(function () { el.removeAttribute('data-hpe-rv'); });
@@ -1181,6 +1189,6 @@
   }
 
   window.HPV = { boards: boards, pending: function () { return pending; }, saved: function () { return saved; }, view: view, focus: function (p, top) { focusBoard(byPage[p], top); }, store: function () { return STORE; }, base: function () { return BASE; },
-    cur: function () { return cur; }, live: function () { return boards.filter(function (b) { return b.iframe; }).map(function (b) { return b.page; }); }, apply: apply, toEdge: toEdge };
+    cur: function () { return cur; }, img: function () { return imgSel && { a: imgSel.a, page: imgSel.page, src: imgSel.src }; }, tx: TX, live: function () { return boards.filter(function (b) { return b.iframe; }).map(function (b) { return b.page; }); }, apply: apply, toEdge: toEdge };
   boot();
 })();

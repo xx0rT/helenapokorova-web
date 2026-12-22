@@ -201,3 +201,4 @@ td{padding:14px 18px;border-bottom:1px solid var(--line2);vertical-align:middle}
 .tm-tip{margin-top:18px;font-size:.84rem}.tm-tip a{color:var(--rust)}
 .tm-ph-e{display:grid;gap:8px;justify-items:start}.tm-ph-e .dz{width:100%}
 @media (max-width:700px){.tm-r{grid-template-columns:48px minmax(0,1fr)}.tm-r-im{width:48px;height:48px}.tm-r-a{grid-column:1/-1;justify-content:flex-end}}
+.tm-f .sw>span{display:grid;gap:2px}.tm-f .sw small{color:var(--mut);font-size:.8rem;font-weight:400}
