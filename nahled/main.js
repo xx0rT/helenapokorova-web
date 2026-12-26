@@ -73,7 +73,9 @@ nb.addEventListener('mouseenter', () => clearTimeout(ddT));
 addEventListener('keydown', e => { if (e.key === 'Escape') { ddHide(); if (root.classList.contains('nm-open')) toggleMenu(false); } });
 document.addEventListener('focusin', e => { if (openDd && !nb.contains(e.target)) ddHide(); });
 const nbimg = $('#nbpimg');
-$$('.nbp-r').forEach(r => { const i = new Image(); i.src = r.dataset.img;
+/* 26.12.: náhledové fotky k menu se ukazují jen pod myší → na dotyku je nestahovat, jinak až po načtení stránky */
+function preImg(u) { if (!matchMedia('(hover:hover)').matches) return; const f = () => setTimeout(() => { new Image().src = u; }, 1500); document.readyState === 'complete' ? f() : addEventListener('load', f, { once: true }); }
+$$('.nbp-r').forEach(r => { preImg(r.dataset.img);
   r.addEventListener('mouseenter', () => { if (nbimg.getAttribute('src') === r.dataset.img) return;
     gsap.to(nbimg, { opacity: 0, duration: .15, overwrite: true, onComplete: () => { nbimg.src = r.dataset.img; gsap.fromTo(nbimg, { opacity: 0, scale: 1.05 }, { opacity: 1, scale: 1, duration: .5 }); } }); }); });
 
@@ -113,7 +115,7 @@ function hovers() {
 function follow(rowSel, figSel) {
   const f = $(figSel); if (!FINE || !f) return; const fi = $('img', f);
   const fx = gsap.quickTo(f, 'x', { duration: .55 }), fy = gsap.quickTo(f, 'y', { duration: .55 }); gsap.set(f, { scale: .9 });
-  $$(rowSel).forEach(r => { const im = new Image(); im.src = r.dataset.img;
+  $$(rowSel).forEach(r => { preImg(r.dataset.img);
     r.addEventListener('mouseenter', e => { fi.src = r.dataset.img; gsap.set(f, { x: e.clientX + 24, y: e.clientY - 150 }); gsap.to(f, { autoAlpha: 1, scale: 1, rotate: -2, duration: .45, overwrite: 'auto' }); });
     r.addEventListener('mouseleave', () => gsap.to(f, { autoAlpha: 0, scale: .9, rotate: 0, duration: .35, overwrite: 'auto' }));
     r.addEventListener('mousemove', e => { fx(e.clientX + 24); fy(e.clientY - 150); }, { passive: true }); });
