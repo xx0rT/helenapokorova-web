@@ -257,7 +257,14 @@ PG.kontakt = () => {
   gsap.from('.kt-f', { y: 50, opacity: 0, duration: 1.1, delay: D0 + .25 }); gsap.from('.kt-f > *', { y: 16, opacity: 0, stagger: .05, duration: .6, delay: D0 + .45 });
   $$('.kt-o input').forEach(i => i.addEventListener('change', () => gsap.fromTo(i.nextElementSibling, { scale: .9 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.5)' })));
   $$('.kt-l input, .kt-l textarea').forEach(i => { i.addEventListener('focus', () => gsap.to(i.previousElementSibling, { color: '#A3492A', x: 2, duration: .3 })); i.addEventListener('blur', () => gsap.to(i.previousElementSibling, { color: '', x: 0, duration: .3 })); });
-  const cf = $('#cf'); cf.addEventListener('submit', () => { if (cf.reportValidity()) { const ok = $('.ok', cf); ok.hidden = false; gsap.from(ok, { y: 10, opacity: 0 }); } });
+  const cf = $('#cf'); cf.addEventListener('submit', e => { e.preventDefault(); if (!cf.reportValidity()) return;
+    /* 28. 12.: zpráva se připraví do WhatsAppu nebo e-mailu návštěvníka (dřív jen ukázka, nic se neodesílalo) */
+    const t = $$('.kt-l input', cf), want = $$('.kt-o input:checked', cf).map(x => x.nextElementSibling.textContent.trim());
+    const msg = 'Dobrý den,\n\n' + ($('textarea', cf).value.trim() ? $('textarea', cf).value.trim() + '\n\n' : '') + (want.length ? 'Mám zájem o: ' + want.join(', ') + '\n' : '') + 'Jméno: ' + t[0].value.trim() + '\nKontakt: ' + t[1].value.trim();
+    const wa = e.submitter && e.submitter.dataset.via === 'wa', mail = $('.kt-mail').getAttribute('href').replace('mailto:', '');
+    const u = wa ? $('.kt-tel').href + '?text=' + encodeURIComponent(msg) : 'mailto:' + mail + '?subject=' + encodeURIComponent('Zpráva z webu – ' + t[0].value.trim()) + '&body=' + encodeURIComponent(msg);
+    const ok = $('.ok', cf); ok.textContent = wa ? 'Otevřel se WhatsApp s připravenou zprávou. Stačí ji odeslat.' : 'Otevřel se Váš e-mail s připravenou zprávou. Stačí ji odeslat.'; ok.hidden = false; gsap.from(ok, { y: 10, opacity: 0 });
+    if (wa) window.open(u, '_blank', 'noopener'); else location.href = u; });
 };
 
 PG.lektorky = () => { heroWords('.lk-h .h1'); gsap.from('.lk-logo', { scale: .7, opacity: 0, duration: 1.2, delay: D0 + .3 });
