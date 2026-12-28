@@ -19,6 +19,7 @@
   function applySettings() {
     var c = SET.contact || {}, tel = (c.phone || '').replace(/\s/g, '');
     if (tel) document.querySelectorAll('a[href^="tel:"]').forEach(function (a) { a.href = 'tel:+420' + tel.replace(/^\+?420/, ''); var sp = a.querySelector('span'); if (/^[\d\s+]+$/.test((sp || a).textContent.trim())) (sp || a).textContent = c.phone; });
+    if (tel) document.querySelectorAll('a[href^="https://wa.me/"]').forEach(function (a) { a.href = 'https://wa.me/420' + tel.replace(/^\+?420/, ''); });
     if (c.email) document.querySelectorAll('a[href^="mailto:"]').forEach(function (a) { if (/@/.test(a.textContent)) a.textContent = c.email; a.href = 'mailto:' + c.email; });
     var soc = ['facebook', 'instagram', 'youtube'].filter(function (k) { return /^https?:\/\//.test(c[k] || ''); });
     var adr = document.querySelector('.fo-adr');

@@ -1107,7 +1107,7 @@
   }
   function currentHref(b, a, el) { var p = pending[K(pk(b, a), 'link', a)]; return p ? p.value : el.getAttribute('href'); }
   function linkOptions(curH, allowEmpty) {
-    var opts = boards.map(function (b) { return [b.page, pname(b.page)]; }).concat([['tel:+420606309281', 'Zavolat 606 309 281'], ['mailto:helenapokorova@gmail.com', 'Napsat e-mail']]);
+    var opts = boards.map(function (b) { return [b.page, pname(b.page)]; }).concat([['https://wa.me/420606309281', 'Napsat na WhatsApp'], ['mailto:helenapokorova@gmail.com', 'Napsat e-mail']]);
     var has = !curH || opts.some(function (o) { return o[0] === curH; });
     return (allowEmpty ? '<option value=""' + (!curH ? ' selected' : '') + '>– bez odkazu –</option>' : '') + (has ? '' : '<option value="' + esc(curH) + '" selected>' + esc(curH) + '</option>') + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === curH ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '<option value="__x">Jiná adresa…</option>';
   }

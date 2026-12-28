@@ -113,7 +113,7 @@ function hovers() {
 }
 /* fotka, která jede za kurzorem nad řádky */
 function follow(rowSel, figSel) {
-  const f = $(figSel); if (!FINE || !f) return; const fi = $('img', f);
+  const f = $(figSel); if (!FINE || !f || /[?&]hpedit=/.test(location.search)) return; const fi = $('img', f);
   const fx = gsap.quickTo(f, 'x', { duration: .55 }), fy = gsap.quickTo(f, 'y', { duration: .55 }); gsap.set(f, { scale: .9 });
   $$(rowSel).forEach(r => { preImg(r.dataset.img);
     r.addEventListener('mouseenter', e => { fi.src = r.dataset.img; gsap.set(f, { x: e.clientX + 24, y: e.clientY - 150 }); gsap.to(f, { autoAlpha: 1, scale: 1, rotate: -2, duration: .45, overwrite: 'auto' }); });
@@ -145,7 +145,8 @@ PG.index = () => {
   const spot = (s, on) => { gsap.to($('i', s), { scale: on ? 1 : 0, duration: on ? .5 : .3, ease: on ? 'back.out(2)' : 'power2.in', overwrite: true }); gsap.to($('b', s), { opacity: on ? 1 : 0, y: on ? 0 : 6, duration: .4, overwrite: true }); };
   const act = i => { if (i === cur) return; cur = i; steps.forEach((s, k) => { s.classList.toggle('on', k === i); gsap.to(s, { opacity: k === i ? 1 : .32, duration: .5, overwrite: true }); });
     const on = (steps[i]?.dataset.spots || '').split('|'); spots.forEach(s => spot(s, on.includes(s.dataset.k))); };
-  mm.add('(min-width: 901px)', () => { const pl = $('.u-plate'); pl.classList.add('pinned'); cur = -1; act(0);
+  const HPEDIT = /[?&]hpedit=/.test(location.search);   /* v editoru nepřipínat: zůstalo by po tom prázdné místo (Helena 28. 12.) */
+  if (!HPEDIT) mm.add('(min-width: 901px)', () => { const pl = $('.u-plate'); pl.classList.add('pinned'); cur = -1; act(0);
     const st = ScrollTrigger.create({ trigger: pl, start: 'center center', end: '+=' + steps.length * 320, pin: true, anticipatePin: 1, onUpdate: s => act(Math.min(steps.length - 1, Math.floor(s.progress * steps.length))) });
     return () => { pl.classList.remove('pinned'); st.kill(); gsap.set(steps, { opacity: 1 }); }; });
   mm.add('(max-width: 900px)', () => { ScrollTrigger.create({ trigger: '.u-plate', start: 'top 70%', once: true, onEnter: () => spots.forEach((s, k) => gsap.to($('i', s), { scale: 1, duration: .5, delay: 1 + k * .08, ease: 'back.out(2)' })) }); rise('.u-st');
