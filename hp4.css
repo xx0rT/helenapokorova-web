@@ -46,3 +46,4 @@ img[src*="mladi15"]{object-position:50% 0}
 .ac-o{list-style:none;margin:0;padding:0}.ac-o li{display:grid;grid-template-columns:7em minmax(0,1fr) 6em 5em;gap:18px;align-items:baseline;padding:15px 0;border-bottom:1px solid var(--line)}.ac-o b{font:400 1.1rem/1.35 var(--s)}.ac-o small{display:block;font:400 .84rem var(--a);color:var(--mut)}.ac-o span{color:var(--ink2);font-variant-numeric:tabular-nums}
 @media(max-width:1180px){.nb-acc{margin-left:auto}.nb-brand+.nb-nav+.nb-tel+.nb-acc{margin-left:0}}
 @media(max-width:700px){.ac-o li{grid-template-columns:1fr auto;gap:4px 14px}.ac-o b{grid-column:1/-1;grid-row:1}.ac-b .ac-dl{width:100%;padding:0 8px;justify-content:center}}
+@media(max-width:700px){.ac-o .ac-l{grid-column:1/-1;justify-self:start}}
