@@ -5,7 +5,8 @@
   var MEDIA = window.HP.url + '/storage/v1/object/public/media/';
   var day = function (s) { return new Date(s).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' }); };
   var clean = function (t) { return String(t || '').replace(/^E-kniha\s+/i, ''); };
-  function show(h) { R.innerHTML = h; if (G) G.from(R.querySelectorAll('.ac-in > *'), { y: 22, autoAlpha: 0, stagger: .06, duration: .8, ease: 'expo.out', clearProps: 'all' }); var f = R.querySelector('[autofocus]'); if (f) f.focus({ preventScroll: true }); }
+  function show(h) { R.innerHTML = h; if (G) G.from(R.querySelectorAll('.ac-in > *'), { y: 22, autoAlpha: 0, stagger: .06, duration: .8, ease: 'expo.out', clearProps: 'all' }); var f = R.querySelector('[autofocus]'); if (f) f.focus({ preventScroll: true });
+    var rf = function () { if (window.ScrollTrigger) ScrollTrigger.refresh(); }; setTimeout(rf, 60); [].forEach.call(R.querySelectorAll('img'), function (i) { i.loading = 'eager'; i.addEventListener('load', rf, { once: true }); }); }   // výška stránky se změnila → přepočítat patičku
   var err = function (m) { var p = R.querySelector('.ac-err'); if (p) p.textContent = m || ''; };
   var wait = function (b, on, t) { b.disabled = on; if (on) { b.dataset.l = b.textContent; b.textContent = t; } else b.textContent = b.dataset.l; };
 

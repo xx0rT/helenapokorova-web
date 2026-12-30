@@ -343,7 +343,7 @@
 
   // ---------- OBJEDNÁVKY ----------
   V.objednavky = async function () {
-    var o = chk(await sb.from('orders').select('id,created_at,paid_at,name,email,company,total_czk,status,order_items(title,qty),invoices(number,pdf_path)').order('created_at', { ascending: false }).limit(500));
+    var o = chk(await sb.from('orders').select('id,created_at,paid_at,name,email,company,total_czk,status,gift_email,gift_name,order_items(title,qty),invoices(number,pdf_path)').order('created_at', { ascending: false }).limit(500));
     var paid = o.filter(function (x) { return x.status === 'paid'; });
     main.innerHTML = head('Objednávky', paid.length + ' zaplacených · ' + kc(paid.reduce(function (s, x) { return s + x.total_czk; }, 0)) + ' celkem') +
       '<div class="toolbar"><div class="seg" id="of"><span class="seg-i"></span><button data-v="paid" class="on">Zaplacené</button><button data-v="all">Všechny</button></div><label class="search">' + ic('search') + '<input type="search" placeholder="Hledat jméno, e-mail nebo kód z vodoznaku" id="oq"></label></div><div class="tbl"><table><thead><tr><th>Datum</th><th>Zákazník</th><th>Položky</th><th>Částka</th><th>Stav</th><th>Faktura</th></tr></thead><tbody></tbody></table></div>';
@@ -352,7 +352,7 @@
       var q = $('#oq').value.toLowerCase(), rows = o.filter(function (x) { return (mode === 'all' || x.status === 'paid') && (!q || (x.name + x.email + (x.company || '') + x.id.replace(/-/g, '')).toLowerCase().indexOf(q.replace(/^hp-/, '').replace(/\s/g, '')) > -1); });
       $('tbody', main).innerHTML = rows.map(function (x) {
         var inv = Array.isArray(x.invoices) ? x.invoices[0] : x.invoices;
-        return '<tr><td>' + dtl(x.paid_at || x.created_at) + '<small title="Kód ve vodoznaku e-knihy">' + x.id.replace(/-/g, '').slice(0, 10).toUpperCase() + '</small></td><td><b>' + esc(x.company || x.name) + '</b><small>' + esc(x.email) + '</small></td><td>' + x.order_items.map(function (i) { return esc(i.title) + (i.qty > 1 ? ' × ' + i.qty : ''); }).join('<br>') + '</td><td>' + kc(x.total_czk) + '</td><td><span class="chip ' + st[x.status][0] + '">' + st[x.status][1] + '</span></td><td>' +
+        return '<tr><td>' + dtl(x.paid_at || x.created_at) + '<small title="Kód ve vodoznaku e-knihy">' + x.id.replace(/-/g, '').slice(0, 10).toUpperCase() + '</small></td><td><b>' + esc(x.company || x.name) + '</b><small>' + esc(x.email) + '</small></td><td>' + x.order_items.map(function (i) { return esc(i.title) + (i.qty > 1 ? ' × ' + i.qty : ''); }).join('<br>') + (x.gift_email ? '<small>Dárek pro ' + esc((x.gift_name ? x.gift_name + ', ' : '') + x.gift_email) + '</small>' : '') + '</td><td>' + kc(x.total_czk) + '</td><td><span class="chip ' + st[x.status][0] + '">' + st[x.status][1] + '</span></td><td>' +
           (inv && inv.number ? '<button class="b g" data-pdf="' + esc(inv.pdf_path) + '" style="height:34px;padding:0 12px">' + ic('doc') + inv.number + '</button>' : '<span class="mut">–</span>') + (x.status === 'paid' ? ' <button class="b g" data-resend="' + x.id + '" style="height:34px;padding:0 12px" title="Poslat zákazníkovi znovu potvrzení, fakturu a odkaz ke stažení">Poslat znovu</button>' : '') + '</td></tr>';
       }).join('') || '<tr><td colspan="6">' + empty('cart', 'Zatím tu nejsou žádné objednávky. Jakmile někdo nakoupí, objeví se tady i s fakturou.') + '</td></tr>';
       gsap.from($$('tbody tr', main), { y: 8, autoAlpha: 0, stagger: .025, duration: .5, clearProps: 'all' });
