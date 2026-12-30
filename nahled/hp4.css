@@ -24,3 +24,5 @@
 img[src*="mladi15"]{object-position:50% 0}
 @media (max-width:900px){.u-story-t{margin-top:28px}}
 .kt-send{display:flex;flex-wrap:wrap;gap:12px}
+/* 30. 12.: po přechodu na platbu se formulář s údaji opravdu schová */
+.by form[hidden],.by .pay[hidden],.by .pay-ok[hidden]{display:none!important}
