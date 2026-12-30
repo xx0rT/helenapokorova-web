@@ -61,13 +61,14 @@ window.HPpay = (function () {
       [c, k].forEach(function (x, n) { var L = x.getTotalLength(); G.fromTo(x, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: n ? .6 : 1, delay: n ? .7 : .1, ease: 'power2.inOut' }); });
       G.fromTo(ok.querySelector('.pay-ck'), { scale: .6 }, { scale: 1, duration: 1.1, ease: 'elastic.out(1,.5)' }); });
     if (cur) setTimeout(function () { try { cur.destroy(); } catch (e) {} cur = null; }, 1000);
-    dlg.querySelector('.pay-dl').innerHTML = ''; if (o.downloads) links(dlg, orderId, 0);
+    dlg.querySelector('.pay-dl').innerHTML = ''; dlg.querySelector('.pay-dl').dataset.read = o.read || ''; if (o.downloads) links(dlg, orderId, 0);
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
   }
   // e-kniha ke stažení rovnou na webu (čeká, až Stripe potvrdí platbu)
   function links(dlg, id, n) {
-    var box = dlg.querySelector('.pay-dl'); if (!n) box.innerHTML = '<p class="pay-wait">Připravuji odkaz ke stažení…</p>';
+    var box = dlg.querySelector('.pay-dl'); if (!n) box.innerHTML = '<p class="pay-wait">Připravuji knihu ve Vašem účtu…</p>';
     fetch(window.HP.url + '/functions/v1/order-links?o=' + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.status === 'paid' && j.read && box.dataset.read) { box.innerHTML = '<a class="btn" href="' + box.dataset.read + '">Začít číst</a>'; if (G) G.from(box.children, { y: 14, autoAlpha: 0, duration: .6, ease: 'expo.out' }); return; }   // PDF se čtou v účtu
       if (j.status !== 'paid' || !j.links || !j.links.length) {   /* 30. 12.: odkazy vznikají chvilku po zaplacení → zkusit znovu */
         if (n < 15) return setTimeout(function () { links(dlg, id, n + 1); }, 1500); box.innerHTML = ''; return; }
       box.innerHTML = j.links.map(function (l) { return '<a class="pay-dlb" href="' + l.url + '"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg><span><b>Stáhnout</b>' + window.HPapi.esc(l.title) + '</span></a>'; }).join('');
