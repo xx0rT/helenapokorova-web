@@ -16,7 +16,7 @@ window.HPpay = (function () {
   function swap(dlg, from, to, d) {
     var h0 = dlg.offsetHeight, fin, pr = new Promise(function (r) { fin = r; });
     var go = function () { from.hidden = true; to.hidden = false; fin(); if (!G) return;
-      var h1 = dlg.offsetHeight; G.fromTo(dlg, { height: h0 }, { height: h1, duration: .6, ease: 'expo.inOut', clearProps: 'height' });
+      var h1 = dlg.offsetHeight; G.fromTo(dlg, { height: h0 }, { height: h1, duration: .6, ease: 'expo.inOut', clearProps: 'height' }); dlg.scrollTop = 0;
       G.fromTo(to.children, { x: 40 * d, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: .7, stagger: .05, ease: 'expo.out', delay: .1 }); };
     if (!G) { go(); return pr; }
     G.to(from.children, { x: -40 * d, autoAlpha: 0, duration: .3, stagger: .02, ease: 'power2.in', onComplete: function () { G.set(from.children, { clearProps: 'all' }); go(); } });
@@ -40,7 +40,8 @@ window.HPpay = (function () {
     var f = dlg.querySelector('form'), b = f.querySelector('[type=submit]'); b.dataset.label = b.dataset.label || b.textContent;
     b.disabled = true; b.textContent = 'Připravuji platbu…';
     var stripe = loadStripe();
-    var j = await window.HPapi.post('checkout', Object.assign({ embedded: true }, payload)).catch(function (e) { b.disabled = false; b.textContent = b.dataset.label; throw e; });
+    var tk = window.HPacc ? await HPacc.token() : null;   // přihlášený → kniha rovnou na účet
+    var j = await window.HPapi.post('checkout', Object.assign({ embedded: true }, payload), tk).catch(function (e) { b.disabled = false; b.textContent = b.dataset.label; throw e; });
     var p = dlg.querySelector('.pay'); p.querySelector('.pay-t').textContent = o.title; p.querySelector('.pay-a').textContent = o.total;
     var shown = swap(dlg, f, p, 1);
     if (G) G.to(p.querySelectorAll('.pay-load i'), { y: -8, duration: .4, stagger: .12, repeat: -1, yoyo: true, ease: 'sine.inOut' });
@@ -60,7 +61,7 @@ window.HPpay = (function () {
       [c, k].forEach(function (x, n) { var L = x.getTotalLength(); G.fromTo(x, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: n ? .6 : 1, delay: n ? .7 : .1, ease: 'power2.inOut' }); });
       G.fromTo(ok.querySelector('.pay-ck'), { scale: .6 }, { scale: 1, duration: 1.1, ease: 'elastic.out(1,.5)' }); });
     if (cur) setTimeout(function () { try { cur.destroy(); } catch (e) {} cur = null; }, 1000);
-    if (o.downloads) links(dlg, orderId, 0);
+    dlg.querySelector('.pay-dl').innerHTML = ''; if (o.downloads) links(dlg, orderId, 0);
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
   }
   // e-kniha ke stažení rovnou na webu (čeká, až Stripe potvrdí platbu)

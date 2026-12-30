@@ -300,6 +300,13 @@
 "p": "ochrana-udaju.html",
 "s": "",
 "t": "Ochrana osobních údajů a cookies"
+},
+{
+"g": "other",
+"k": "",
+"p": "ucet.html",
+"s": "",
+"t": "Můj účet"
 }
 ],
 "online": true,
@@ -434,7 +441,8 @@
 "dekuji.html",
 "mapa-stranek.html",
 "obchodni-podminky.html",
-"ochrana-udaju.html"
+"ochrana-udaju.html",
+"ucet.html"
 ],
 "source": "s"
 }

@@ -3,8 +3,8 @@
   var C = window.HP, FN = C.url + '/functions/v1/', REST = C.url + '/rest/v1/';
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var kc = function (n) { return n.toLocaleString('cs-CZ') + ' Kč'; };
-  function post(fn, body) {
-    return fetch(FN + fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  function post(fn, body, token) {
+    return fetch(FN + fn, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}), body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); });
   }
   function get(path) {

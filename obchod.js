@@ -27,8 +27,20 @@
   }
   function buy(p) {
     form.slug.value = p.slug; dlg.querySelector('.by-t').textContent = p.title_cs; dlg.querySelector('.by-p').textContent = A.kc(p.price_czk);
-    dlg.dataset.cover = p.cover_path ? MEDIA(p.cover_path) : ''; dlg.querySelector('.by-k').textContent = (KIND[p.kind] || 'Produkt') + (p.format ? ' · ' + p.format : '') + ' · ke stažení ihned'; dlg.showModal();
+    dlg.dataset.cover = p.cover_path ? MEDIA(p.cover_path) : ''; dlg.querySelector('.by-k').textContent = (KIND[p.kind] || 'Produkt') + (p.format ? ' · ' + p.format : '') + ' · ke stažení ihned'; who(); signed(); dlg.showModal();
   }
+  /* 30. 12.: pro sebe / jako dárek; přihlášený kupuje na svůj účet */
+  function who() {
+    var g = form.who.value === 'gift', on = !!(window.HPacc && HPacc.email()), q = function (s) { return dlg.querySelector(s); };
+    q('.by-gift').hidden = !g; q('.by-acc').hidden = g || on; q('.by-nm').textContent = g ? 'Vaše jméno a příjmení' : 'Jméno a příjmení';
+    q('.by-em > span').textContent = g ? 'Váš e-mail (sem přijde faktura)' : 'E-mail (sem přijde e-kniha a faktura)';
+    if (G && g) G.from('.by-gift > *', { y: 14, autoAlpha: 0, stagger: .05, duration: .5, ease: 'expo.out', clearProps: 'all' });
+  }
+  function signed() {
+    if (!window.HPacc) return;
+    HPacc.token().then(function (t) { var e = t && HPacc.email(), n = dlg.querySelector('.by-in'); n.hidden = !e; form.email.readOnly = !!e; if (e) { form.email.value = e; n.innerHTML = 'Nakupujete přes účet <b>' + A.esc(e) + '</b>.'; } who(); });
+  }
+  [].forEach.call(form.who, function (r) { r.addEventListener('change', who); });
   var buyBtn = function (p, cls) { return '<button class="btn' + (cls || '') + '" type="button" data-buy="' + A.esc(p.slug) + '">Koupit za ' + A.kc(p.price_czk) + '</button>'; };
   var plural = function (n) { return n + ' ' + (n === 1 ? 'strana' : n < 5 ? 'strany' : 'stran'); };
 
@@ -116,13 +128,17 @@
   form.addEventListener('submit', function (e) {
     e.preventDefault(); var f = form, m = f.querySelector('.by-err');
     if (!f.name.value.trim() || !/\S+@\S+\.\S+/.test(f.email.value)) { m.textContent = 'Vyplňte prosím jméno a e-mail.'; return; }
+    var gift = f.who.value === 'gift', ge = f.gift_email.value.trim();
+    if (gift && !/\S+@\S+\.\S+/.test(ge)) { m.textContent = 'Vyplňte prosím e-mail obdarovaného.'; return; }
+    if (gift && ge.toLowerCase() === f.email.value.trim().toLowerCase()) { m.textContent = 'E-mail obdarovaného je stejný jako Váš. Pro sebe zvolte prosím „Pro sebe“.'; return; }
     if (!f.terms.checked || !f.digital.checked) { m.textContent = 'Pro pokračování prosím potvrďte oba souhlasy.'; return; }
     m.textContent = '';
     var co = f.company_toggle.checked;
-    HPpay.go(dlg, { items: [{ slug: f.slug.value }], email: f.email.value, name: f.name.value, lang: 'cs', digital_consent: true, terms: true,
+    HPpay.go(dlg, { items: [{ slug: f.slug.value }], email: f.email.value, name: f.name.value, lang: 'cs', digital_consent: true, terms: true, account: !gift && f.account.checked,
+      gift: gift ? { email: ge, name: f.gift_name.value, message: f.gift_message.value } : null,
       company: co ? f.company.value : null, ico: co ? f.ico.value : null, dic: co ? f.dic.value : null,
       street: f.street.value, city: f.city.value, zip: f.zip.value }, { title: dlg.querySelector('.by-t').textContent, total: dlg.querySelector('.by-p').textContent,
-      okTitle: 'Děkuji za nákup', downloads: true, okText: 'Knihu si můžete stáhnout hned tady. Odkaz a fakturu Vám posílám i na <b>' + A.esc(f.email.value) + '</b>.' })
-      .catch(function (j) { m.textContent = j && j.error === 'closed' ? 'Obchod je teď dočasně zavřený.' : 'Něco se nepovedlo – zkontrolujte prosím jméno a e-mail.'; });
+      okTitle: gift ? 'Dárek je na cestě' : 'Děkuji za nákup', downloads: !gift, okText: gift ? 'E-mail o dárku odchází na <b>' + A.esc(ge) + '</b>. Fakturu posílám Vám na <b>' + A.esc(f.email.value) + '</b>.' : 'Knihu si můžete stáhnout hned tady. Odkaz a fakturu Vám posílám i na <b>' + A.esc(f.email.value) + '</b>.' + (f.account.checked || (window.HPacc && HPacc.email()) ? ' Kniha je uložená i v <a href="ucet.html?e=' + encodeURIComponent(f.email.value.trim()) + '">účtu</a>.' : '') })
+      .catch(function (j) { m.textContent = j && j.error === 'auth' ? 'Přihlášení vypršelo. Přihlaste se prosím znovu v Můj účet.' : j && j.error === 'gift_email' ? 'Zkontrolujte prosím e-mail obdarovaného.' : j && j.error === 'closed' ? 'Obchod je teď dočasně zavřený.' : 'Něco se nepovedlo – zkontrolujte prosím jméno a e-mail.'; });
   });
 })();
