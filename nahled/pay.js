@@ -67,7 +67,8 @@ window.HPpay = (function () {
   function links(dlg, id, n) {
     var box = dlg.querySelector('.pay-dl'); if (!n) box.innerHTML = '<p class="pay-wait">Připravuji odkaz ke stažení…</p>';
     fetch(window.HP.url + '/functions/v1/order-links?o=' + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (j) {
-      if (j.status !== 'paid' || !j.links) { if (n < 15) return setTimeout(function () { links(dlg, id, n + 1); }, 1500); box.innerHTML = ''; return; }
+      if (j.status !== 'paid' || !j.links || !j.links.length) {   /* 30. 12.: odkazy vznikají chvilku po zaplacení → zkusit znovu */
+        if (n < 15) return setTimeout(function () { links(dlg, id, n + 1); }, 1500); box.innerHTML = ''; return; }
       box.innerHTML = j.links.map(function (l) { return '<a class="pay-dlb" href="' + l.url + '"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg><span><b>Stáhnout</b>' + window.HPapi.esc(l.title) + '</span></a>'; }).join('');
       if (G) G.from(box.children, { y: 14, autoAlpha: 0, stagger: .08, duration: .6, ease: 'expo.out' });
     }).catch(function () { if (n < 15) setTimeout(function () { links(dlg, id, n + 1); }, 1500); });
