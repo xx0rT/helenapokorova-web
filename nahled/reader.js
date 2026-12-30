@@ -50,8 +50,8 @@ window.HPreader = (function () {
     document.removeEventListener('keydown', key); removeEventListener('resize', size); document.documentElement.classList.remove('rd-on'); if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
     if (G) G.to(b, { autoAlpha: 0, y: 24, duration: .3, onComplete: function () { b.remove(); } }); else b.remove(); if (cb) cb(id, n);
   }
-  function open(id, title, done) {
-    if (S) return; S = { id: id, n: 1, z: 0, k: 0, mem: {}, total: 1, saved: 0, done: done };
+  function open(id, title, done, at) {
+    if (S) return; S = { id: id, n: 1, z: 0, k: 0, mem: {}, total: 1e4, saved: 0, done: done };
     var I = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
     box = document.createElement('div'); box.className = 'rd rd-w'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', title);
     box.innerHTML = '<div class="rd-h"><button type="button" class="rd-x">' + I('M20 12H5M11 6l-6 6 6 6') + '<span>Moje knihy</span></button><b class="rd-ti"></b><span class="rd-tl"><button type="button" class="rd-zo" aria-label="Zmenšit">' + I('M5 12h14') + '</button><button type="button" class="rd-zi" aria-label="Zvětšit">' + I('M5 12h14M12 5v14') + '</button><button type="button" class="rd-f" aria-label="Celá obrazovka">' + I('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5') + '</button></span></div>' +
@@ -60,15 +60,15 @@ window.HPreader = (function () {
     $('.rd-ti').textContent = title; document.body.appendChild(box); document.documentElement.classList.add('rd-on'); if (G) G.fromTo(box, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: .5, ease: 'expo.out', clearProps: 'transform' });
     $('.rd-x').onclick = close; $('.rd-n').onclick = function () { go(1); }; $('.rd-p').onclick = function () { go(-1); }; $('.rd-zi').onclick = function () { zoom(1); }; $('.rd-zo').onclick = function () { zoom(-1); };
     var fb = $('.rd-f'); if (!box.requestFullscreen) fb.hidden = true; else fb.onclick = function () { document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen().catch(function () {}); };
-    var r = $('.rd-r'); r.oninput = function () { $('.rd-no').textContent = r.value + ' / ' + S.total; }; r.onchange = function () { S.n = +r.value; draw(0); };
+    var r = $('.rd-r'); r.oninput = function () { if (S.total < 1e4) $('.rd-no').textContent = r.value + ' / ' + S.total; }; r.onchange = function () { S.n = +r.value; draw(0); };
     ['contextmenu', 'dragstart', 'copy', 'selectstart'].forEach(function (x) { box.addEventListener(x, function (e) { e.preventDefault(); }); });
     var st = $('.rd-st'), x0, y0; st.addEventListener('click', function (e) { if (S.z) return; var q = st.getBoundingClientRect(), f = (e.clientX - q.left) / q.width; if (f > .66) go(1); else if (f < .34) go(-1); });
     st.addEventListener('touchstart', function (e) { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true });
     st.addEventListener('touchend', function (e) { if (x0 == null || S.z) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) go(dx < 0 ? 1 : -1); }, { passive: true });
     document.addEventListener('keydown', key); addEventListener('resize', size); st.focus({ preventScroll: true });
-    load().catch(function () {});
+    load().catch(function () {}); page(at || 1).catch(function () {});   // rozečtená strana se načítá hned, nečeká na údaje o knize
     ask({ action: 'open', id: id }).then(function (d) { if (!S) return; S.total = d.total; S.n = S.saved = d.page; r.max = d.total; draw(0); })
       .catch(function (e) { if (!S) return; box.classList.remove('rd-w'); var p = $('.rd-e'); p.hidden = false; p.textContent = e && e.error === 'auth' ? 'Přihlášení vypršelo. Zavřete prosím knihu a přihlaste se znovu.' : 'Knihu se nepodařilo otevřít. Zkuste to prosím za chvíli.'; });
   }
-  return { open: open, close: close };
+  return { open: open, close: close, warm: function () { load().catch(function () {}); fetch(C.url + '/functions/v1/reader', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"action":"warm"}' }).catch(function () {}); } };
 })();
