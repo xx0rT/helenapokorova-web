@@ -687,7 +687,7 @@ window.HPeditor = (function () {
     var pb = $('[data-a=pub]', el); pb.disabled = true; pb.textContent = 'Odesílám…';
     var r = await extra.call('send', { id: post.id });
     if (r.ok) { post.status = r.left ? 'sending' : 'sent'; post.recipients = r.total || r.sent; post.failed = r.failed; post.sent_at = new Date().toISOString(); status(); panel('doc'); toast('Odesláno ' + r.sent + ' odběratelům' + (r.left ? ', zbývajících ' + r.left + ' odejde během dalších dní' : '') + (r.failed ? ', ' + r.failed + ' se nepodařilo' : '')); }
-    else { pb.disabled = false; pb.textContent = 'Odeslat…'; toast({ already: 'Tento e-mail už byl odeslán', nobody: 'Nejsou žádní odběratelé', empty: 'E-mail je prázdný' }[r.error] || 'Odeslání se nepodařilo', true); }
+    else { pb.disabled = false; pb.textContent = 'Odeslat…'; toast({ already: 'Tento e-mail už byl odeslán', nobody: 'Nejsou žádní odběratelé', domain: 'Hromadné posílání ještě není zapnuté – dokončuji nastavení Vaší e-mailové adresy', empty: 'E-mail je prázdný' }[r.error] || 'Odeslání se nepodařilo', true); }
   }
   async function saveEvent(publish, title) {
     if (!post.starts_at) { toast('Vyplňte začátek semináře (vpravo)', true); panel('doc'); return; }
