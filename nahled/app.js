@@ -20,7 +20,7 @@
     var c = SET.contact || {}, tel = (c.phone || '').replace(/\s/g, '');
     if (tel) document.querySelectorAll('a[href^="tel:"]').forEach(function (a) { a.href = 'tel:+420' + tel.replace(/^\+?420/, ''); var sp = a.querySelector('span'); if (/^[\d\s+]+$/.test((sp || a).textContent.trim())) (sp || a).textContent = c.phone; });
     if (tel) document.querySelectorAll('a[href^="https://wa.me/"]').forEach(function (a) { a.href = 'https://wa.me/420' + tel.replace(/^\+?420/, ''); });
-    if (c.email) document.querySelectorAll('a[href^="mailto:"]').forEach(function (a) { if (/@/.test(a.textContent)) a.textContent = c.email; a.href = 'mailto:' + c.email; });
+    if (c.email) document.querySelectorAll('a[href^="mailto:"]:not(.lk2 a)').forEach(function (a) { if (/@/.test(a.textContent)) a.textContent = c.email; a.href = 'mailto:' + c.email; });
     var soc = ['facebook', 'instagram', 'youtube'].filter(function (k) { return /^https?:\/\//.test(c[k] || ''); });
     var adr = document.querySelector('.fo-adr');
     if (soc.length && adr && !document.querySelector('.fo-soc')) adr.insertAdjacentHTML('beforeend', '<span class="fo-soc">' + soc.map(function (k) { return '<a href="' + esc(c[k]) + '" target="_blank" rel="noopener" aria-label="' + k + '"><svg viewBox="0 0 24 24">' + ICS[k] + '</svg></a>'; }).join('') + '</span>');
