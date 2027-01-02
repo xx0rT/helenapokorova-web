@@ -100,6 +100,13 @@
 },
 {
 "g": "sem",
+"k": "",
+"p": "pout-s-konem.html",
+"s": "",
+"t": "Pouť s koněm"
+},
+{
+"g": "sem",
 "k": "event",
 "p": "seminar-na-prani.html",
 "s": "",
@@ -129,34 +136,6 @@
 {
 "g": "shop",
 "k": "product",
-"p": "kniha-ajurveda-pro-kone.html",
-"s": "ajurveda-pro-kone",
-"t": "Ájurvéda pro koně"
-},
-{
-"g": "shop",
-"k": "product",
-"p": "kniha-biotensegrita-v-praxi.html",
-"s": "biotensegrita-v-praxi",
-"t": "Biotensegrita v praxi"
-},
-{
-"g": "shop",
-"k": "product",
-"p": "kniha-dech-koni.html",
-"s": "dech-koni",
-"t": "Dech koně"
-},
-{
-"g": "shop",
-"k": "product",
-"p": "kniha-hranice-bez-sily.html",
-"s": "hranice-bez-sily",
-"t": "Hranice bez síly"
-},
-{
-"g": "shop",
-"k": "product",
 "p": "kniha-konskolidske-vztahy.html",
 "s": "konskolidske-vztahy",
 "t": "Koňskolidské vztahy"
@@ -164,23 +143,16 @@
 {
 "g": "shop",
 "k": "product",
-"p": "kniha-kulhani-bez-pricin.html",
-"s": "kulhani-bez-pricin",
-"t": "Kulhání bez příčiny"
+"p": "kniha-otevirani-dveri-do-duse-kone-i-jezdce.html",
+"s": "otevirani-dveri-do-duse-kone-i-jezdce",
+"t": "Otevírání dveří do duše koně i jezdce"
 },
 {
 "g": "shop",
 "k": "product",
-"p": "kniha-odmenuj-stedre.html",
-"s": "odmenuj-stedre",
-"t": "Odměňuj štědře"
-},
-{
-"g": "shop",
-"k": "product",
-"p": "kniha-pet-roli-pastevce.html",
-"s": "pet-roli-pastevce",
-"t": "Pět rolí pastevce"
+"p": "kniha-somatopsychologie-koni-2.html",
+"s": "somatopsychologie-koni-2",
+"t": "Somatopsychologie koní 2"
 },
 {
 "g": "shop",
@@ -188,20 +160,6 @@
 "p": "kniha-somatopsychologie-koni.html",
 "s": "somatopsychologie-koni",
 "t": "Somatopsychologie koní"
-},
-{
-"g": "shop",
-"k": "product",
-"p": "kniha-vedoma-fyzioterapie-doma.html",
-"s": "vedoma-fyzioterapie-doma",
-"t": "Vědomá fyzioterapie doma"
-},
-{
-"g": "shop",
-"k": "product",
-"p": "kniha-zimni-pece-o-kone.html",
-"s": "zimni-pece-o-kone",
-"t": "Zimní péče o koně"
 },
 {
 "g": "shop",
@@ -255,6 +213,62 @@
 {
 "g": "blog",
 "k": "post",
+"p": "clanek-bolest-jako-varovny-signal.html",
+"s": "bolest-jako-varovny-signal",
+"t": "Bolest jako varovný signál"
+},
+{
+"g": "blog",
+"k": "post",
+"p": "clanek-co-jsem-vypozorovala-od-zvirat.html",
+"s": "co-jsem-vypozorovala-od-zvirat",
+"t": "Co jsem vypozorovala od zvířat"
+},
+{
+"g": "blog",
+"k": "post",
+"p": "clanek-drezura-se-svedomim-a-transformacni-komunikace.html",
+"s": "drezura-se-svedomim-a-transformacni-komunikace",
+"t": "Drezura se svědomím a Transformační komunikace"
+},
+{
+"g": "blog",
+"k": "post",
+"p": "clanek-interference-zdravi-zvirat-a-lidi.html",
+"s": "interference-zdravi-zvirat-a-lidi",
+"t": "Interference zdraví zvířat a lidí"
+},
+{
+"g": "blog",
+"k": "post",
+"p": "clanek-jak-funguje-chiropraxe.html",
+"s": "jak-funguje-chiropraxe",
+"t": "Jak funguje chiropraxe"
+},
+{
+"g": "blog",
+"k": "post",
+"p": "clanek-jak-se-jezdec-stava-konskym-somatopsychologem.html",
+"s": "jak-se-jezdec-stava-konskym-somatopsychologem",
+"t": "Jak se jezdec stává koňským somatopsychologem"
+},
+{
+"g": "blog",
+"k": "post",
+"p": "clanek-neco-malo-k-chiropraxi.html",
+"s": "neco-malo-k-chiropraxi",
+"t": "Něco málo k chiropraxi"
+},
+{
+"g": "blog",
+"k": "post",
+"p": "clanek-od-jezdeckeho-sportu-k-jezdeckemu-umeni.html",
+"s": "od-jezdeckeho-sportu-k-jezdeckemu-umeni",
+"t": "Od jezdeckého sportu k jezdeckému umění"
+},
+{
+"g": "blog",
+"k": "post",
 "p": "clanek-proc-kun-kulha.html",
 "s": "proc-kun-kulha",
 "t": "Proč kůň kulhá, i když je zdravý"
@@ -262,9 +276,30 @@
 {
 "g": "blog",
 "k": "post",
-"p": "clanek-test.html",
-"s": "test",
-"t": "test"
+"p": "clanek-strach-jako-spousteci-bod.html",
+"s": "strach-jako-spousteci-bod",
+"t": "Strach jako spouštěcí bod"
+},
+{
+"g": "blog",
+"k": "post",
+"p": "clanek-trenink-na-sucho-aneb-kdyz-maji-kone-volno.html",
+"s": "trenink-na-sucho-aneb-kdyz-maji-kone-volno",
+"t": "Trénink na sucho, aneb když mají koně volno"
+},
+{
+"g": "blog",
+"k": "post",
+"p": "clanek-uvolneni-emocionalnich-bloku-prostrednictvim-transformacni-komunikace.html",
+"s": "uvolneni-emocionalnich-bloku-prostrednictvim-transformacni-komunikace",
+"t": "Uvolnění emocionálních bloků prostřednictvím transformační k"
+},
+{
+"g": "blog",
+"k": "post",
+"p": "clanek-vliv-chiropraxe-na-hladinu-stresu-u-zvirat.html",
+"s": "vliv-chiropraxe-na-hladinu-stresu-u-zvirat",
+"t": "Vliv chiropraxe na hladinu stresu u zvířat"
 },
 {
 "g": "other",
@@ -272,6 +307,13 @@
 "p": "404.html",
 "s": "",
 "t": "Stránka nenalezena"
+},
+{
+"g": "other",
+"k": "",
+"p": "caste-otazky.html",
+"s": "",
+"t": "Časté otázky"
 },
 {
 "g": "other",
@@ -442,21 +484,15 @@
 "kurz-pro-lektory.html",
 "pet-roli-pastevce.html",
 "pout-s-konem-2.html",
+"pout-s-konem.html",
 "seminar-na-prani.html",
 "somatopsychologie-uvolneni.html",
 "vedoma-fyzioterapie-koni.html",
 "ajurveda-test.html",
-"kniha-ajurveda-pro-kone.html",
-"kniha-biotensegrita-v-praxi.html",
-"kniha-dech-koni.html",
-"kniha-hranice-bez-sily.html",
 "kniha-konskolidske-vztahy.html",
-"kniha-kulhani-bez-pricin.html",
-"kniha-odmenuj-stedre.html",
-"kniha-pet-roli-pastevce.html",
+"kniha-otevirani-dveri-do-duse-kone-i-jezdce.html",
+"kniha-somatopsychologie-koni-2.html",
 "kniha-somatopsychologie-koni.html",
-"kniha-vedoma-fyzioterapie-doma.html",
-"kniha-zimni-pece-o-kone.html",
 "obchod.html",
 "publikace.html",
 "testy.html",
@@ -464,9 +500,21 @@
 "blog-biotensegrita.html",
 "blog-kulhani-z-demotivace.html",
 "blog-odmenuj-stedre.html",
+"clanek-bolest-jako-varovny-signal.html",
+"clanek-co-jsem-vypozorovala-od-zvirat.html",
+"clanek-drezura-se-svedomim-a-transformacni-komunikace.html",
+"clanek-interference-zdravi-zvirat-a-lidi.html",
+"clanek-jak-funguje-chiropraxe.html",
+"clanek-jak-se-jezdec-stava-konskym-somatopsychologem.html",
+"clanek-neco-malo-k-chiropraxi.html",
+"clanek-od-jezdeckeho-sportu-k-jezdeckemu-umeni.html",
 "clanek-proc-kun-kulha.html",
-"clanek-test.html",
+"clanek-strach-jako-spousteci-bod.html",
+"clanek-trenink-na-sucho-aneb-kdyz-maji-kone-volno.html",
+"clanek-uvolneni-emocionalnich-bloku-prostrednictvim-transformacni-komunikace.html",
+"clanek-vliv-chiropraxe-na-hladinu-stresu-u-zvirat.html",
 "404.html",
+"caste-otazky.html",
 "dekuji.html",
 "mapa-stranek.html",
 "obchodni-podminky.html",

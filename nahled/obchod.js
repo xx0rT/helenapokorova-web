@@ -41,10 +41,11 @@
     HPacc.token().then(function (t) { var e = t && HPacc.email(), n = dlg.querySelector('.by-in'); n.hidden = !e; form.email.readOnly = !!e; if (e) { form.email.value = e; n.innerHTML = 'Nakupujete přes účet <b>' + A.esc(e) + '</b>.'; } who(); });
   }
   [].forEach.call(form.who, function (r) { r.addEventListener('change', who); });
-  var buyBtn = function (p, cls) { return '<button class="btn' + (cls || '') + '" type="button" data-buy="' + A.esc(p.slug) + '">Koupit za ' + A.kc(p.price_czk) + '</button>'; };
+  var soon = function (p) { return p.kind === 'ebook' && !p.file_path; };
+  var buyBtn = function (p, cls) { if (soon(p)) return '<span class="btn is-soon' + (cls || '') + '">Připravuji</span>'; return '<button class="btn' + (cls || '') + '" type="button" data-buy="' + A.esc(p.slug) + '">Koupit za ' + A.kc(p.price_czk) + '</button>'; };
   var plural = function (n) { return n + ' ' + (n === 1 ? 'strana' : n < 5 ? 'strany' : 'stran'); };
 
-  var load = A.get('products?select=slug,kind,title_cs,subtitle,description_cs,price_czk,cover_path,cover_color,format,blocks,style,pages,year,sample_path,preview_paths,toc&active=eq.true&order=sort');
+  var load = A.get('products?select=slug,kind,title_cs,subtitle,description_cs,price_czk,cover_path,cover_color,format,blocks,style,pages,year,sample_path,preview_paths,toc,file_path&active=eq.true&order=sort');
   load.then(function (ps) { P = ps; }).catch(function () {});
 
   if (list) {
@@ -58,7 +59,7 @@
           '<span class="sx-feat-b"><b>' + A.kc(f.price_czk) + '</b><span class="u-lnk">Detail knihy</span></span></div></a>' +
         '<div class="sx-grid">' + rest.map(function (p) {
           return '<article class="sx-card"><a class="sx-card-cv" href="' + href(p) + '" aria-label="' + A.esc(p.title_cs) + '">' + cover(p) + '</a><div class="sx-card-t"><h3><a href="' + href(p) + '">' + A.esc(clean(p.title_cs)) + '</a></h3>' +
-            (p.subtitle ? '<p>' + A.esc(p.subtitle) + '</p>' : '') + '<div class="sx-card-b"><b>' + A.kc(p.price_czk) + '</b><button class="sx-add" type="button" data-buy="' + A.esc(p.slug) + '">Koupit</button></div></div></article>'; }).join('') + '</div>'
+            (p.subtitle ? '<p>' + A.esc(p.subtitle) + '</p>' : '') + '<div class="sx-card-b"><b>' + A.kc(p.price_czk) + '</b>' + (soon(p) ? '<span class="sx-add is-soon">Připravuji</span>' : '<button class="sx-add" type="button" data-buy="' + A.esc(p.slug) + '">Koupit</button>') + '</div></div></article>'; }).join('') + '</div>'
         : '<p class="sh-empty">Produkty brzy přidám.</p>';
       lift(document); if (!G) return;
       if (window.SplitText) SplitText.create('.sx-ht .h1', { type: 'lines', mask: 'lines', autoSplit: true, onSplit: function (s) { return G.from(s.lines, { yPercent: 110, stagger: .1, duration: 1.2, ease: 'expo.out' }); } });

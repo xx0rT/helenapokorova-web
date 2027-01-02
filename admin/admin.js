@@ -72,7 +72,7 @@
 
   // ---------- navigace ----------
   var TABS = [['prehled', 'Přehled', 'home'], ['objednavky', 'Objednávky', 'cart'], ['odberatele', 'Odběratelé', 'users'], ['test', 'Online testy', 'quiz'],
-    ['produkty', 'Produkty', 'box'], ['blog', 'Blog', 'pen'], ['zpetne-vazby', 'Zpětné vazby', 'quote'], ['seo', 'SEO', 'search'], ['newsletter', 'Newsletter', 'doc'], ['osloveni', 'Oslovení klubů', 'users'], ['terminy', 'Semináře', 'cal'], ['nastaveni', 'Nastavení', 'cog']];
+    ['produkty', 'Produkty', 'box'], ['blog', 'Blog', 'pen'], ['zpetne-vazby', 'Zpětné vazby', 'quote'], ['seo', 'SEO', 'search'], ['newsletter', 'Newsletter', 'doc'], ['osloveni', 'Oslovení klubů', 'users'], ['temata', 'Témata seminářů', 'pen'], ['terminy', 'Termíny seminářů', 'cal'], ['nastaveni', 'Nastavení', 'cog']];
   function buildNav() {
     if ($('.tab')) return;
     $('#tabs').insertAdjacentHTML('beforeend', TABS.map(function (t) { return '<a class="tab" href="#' + t[0] + '" data-t="' + t[0] + '">' + ic(t[2]) + '<span>' + t[1] + '</span></a>'; }).join(''));
@@ -368,8 +368,8 @@
   // ---------- ODBĚRATELÉ ----------
   V.odberatele = async function () {
     var s = chk(await sb.from('subscribers').select('email,source,consent_at,unsubscribed_at').order('consent_at', { ascending: false }));
-    var act = s.filter(function (x) { return !x.unsubscribed_at; }), src = { test: 'Online test', web: 'Web', eshop: 'Obchod' };
-    main.innerHTML = head('Odběratelé', act.length + ' aktivních · ' + (s.length - act.length) + ' odhlášených', '<button class="b g" id="csv">' + ic('dl') + 'Stáhnout CSV</button>') +
+    var act = s.filter(function (x) { return !x.unsubscribed_at; }), src = { test: 'Online test', web: 'Web', eshop: 'Obchod', klienti: 'Moji klienti' };
+    main.innerHTML = head('Odběratelé', act.length + ' aktivních · ' + (s.length - act.length) + ' odhlášených', '<button class="b g" id="csv">' + ic('dl') + 'Stáhnout CSV</button><button class="b" id="addk">' + ic('plus') + 'Přidat kontakty</button>') +
       '<div class="toolbar"><label class="search">' + ic('search') + '<input type="search" placeholder="Hledat e-mail" id="sq"></label></div><div class="tbl"><table><thead><tr><th>E-mail</th><th>Zdroj</th><th>Přihlášen</th><th>Stav</th></tr></thead><tbody></tbody></table></div>';
     function render() {
       var q = $('#sq').value.toLowerCase();
@@ -378,6 +378,15 @@
         '<tr><td colspan="4">' + empty('users', 'Zatím žádní odběratelé. Přibývají z online testu a z formuláře v patičce webu.') + '</td></tr>';
     }
     render(); $('#sq').oninput = render;
+    $('#addk').onclick = function () {
+      openDrawer('Přidat kontakty', '<form class="stack"><p class="mut">Vložte e-maily tak, jak je máte – pod sebou, oddělené čárkou i s jmény. Adresy si najdu sama a stejné přeskočím.</p><label class="fl full"><span>E-maily</span><textarea name="t" style="min-height:240px" placeholder="jana@email.cz, Petr Novák &lt;petr@email.cz&gt;"></textarea></label><p class="mut" id="kn">Zatím žádné adresy.</p><label class="sw full"><input type="checkbox" name="ok"><i></i><span><b>Jsou to moji klienti nebo lidé, kteří s novinkami souhlasili</b><small>Jiným lidem novinky posílat nejde. Kdo se odhlásí, tomu už nic nepřijde.</small></span></label><div class="dr-ft"><button class="b" type="submit">Přidat</button></div></form>', function (b) {
+        var f = $('form', b), find = function () { var m = (f.t.value.toLowerCase().match(/[a-z0-9._%+\-]+@[a-z0-9\-]+(?:\.[a-z0-9\-]+)*\.[a-z]{2,}/g) || []), o = {}; m.forEach(function (x) { o[x] = 1; }); return Object.keys(o); };
+        f.t.oninput = function () { var n = find(), have = {}; s.forEach(function (x) { have[x.email] = 1; }); var nw = n.filter(function (x) { return !have[x]; }).length; $('#kn', b).textContent = n.length ? 'Nalezeno ' + n.length + ' adres, z toho nových ' + nw + '.' : 'Zatím žádné adresy.'; };
+        f.onsubmit = async function (e) { e.preventDefault(); var n = find(); if (!n.length) return toast('Nenašla jsem žádnou e-mailovou adresu', true); if (!f.ok.checked) return toast('Potvrďte prosím, že jde o Vaše klienty', true);
+          var rows = n.map(function (x) { return { email: x, source: 'klienti', consent_text: 'Přidáno v administraci: klient nebo souhlas s novinkami (potvrdila Helena Pokorová)' }; });
+          chk(await sb.from('subscribers').upsert(rows, { onConflict: 'email', ignoreDuplicates: true })); closeDrawer(); toast('Hotovo'); V.odberatele().then(enter); };
+      });
+    };
     $('#csv').onclick = function () {
       var csv = 'email;zdroj;prihlasen\n' + act.map(function (x) { return [x.email, x.source, x.consent_at.slice(0, 10)].join(';'); }).join('\n');
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'odberatele.csv'; a.click();
@@ -538,20 +547,62 @@
     }
   };
 
+  // ---------- TÉMATA SEMINÁŘŮ ----------
+  // settings „topics“ = { v, items: [{ id, slug, name, sub, perex, text, points, place, who, img, gallery, quote, quote_by, show }], hidden: [slug] } – stránky z nich staví build5.py
+  var TP_BUILT = [['pout-s-konem-2', 'Pouť s koněm 2'], ['vedoma-fyzioterapie-koni', 'Vědomá fyzioterapie koní'], ['komunikace-s-konmi', 'Komunikace s koňmi'], ['pet-roli-pastevce', '5 rolí pastevce'], ['asertivita-a-hranice', 'Asertivita a hranice'], ['somatopsychologie-uvolneni', 'Somatopsychologie koní: Uvolnění koně'], ['kurz-pro-lektory', 'Kurz pro lektory']];
+  V.temata = async function () {
+    var r = chk(await sb.from('settings').select('value').eq('key', 'topics').maybeSingle()), v0 = (r && r.value) || {}, items = v0.items || [], hidden = v0.hidden || [];
+    async function store(msg) { chk(await sb.from('settings').upsert({ key: 'topics', value: { v: new Date().toISOString(), items: items, hidden: hidden } })); toast(msg || 'Uloženo – na webu do půl hodiny'); paint(); }
+    function paint() {
+      main.innerHTML = head('Témata seminářů', 'Každé téma má na webu svou stránku a řádek v přehledu Semináře. Změny se ukážou do půl hodiny.', '<button class="b" id="tpadd" type="button">' + ic('plus') + 'Přidat téma</button>') +
+        '<div class="tm-l">' + items.map(function (t, i) {
+          return '<article class="card tm-r' + (t.show === false ? ' off' : '') + '" data-i="' + i + '">' + (t.img ? '<span class="tm-r-im" style="background-image:url(\'' + esc(tmImg(t.img)) + '\')"></span>' : '<span class="tm-r-im q">' + ic('cal') + '</span>') +
+            '<div class="tm-r-t"><p><b>' + esc(t.name) + '</b></p><small>' + esc(t.perex || t.sub || '') + '</small><div class="tm-r-ch">' + (t.show === false ? '<span class="chip off">Skryté</span>' : '<span class="chip ok">Na webu</span>') + '</div></div>' +
+            '<div class="tm-r-a"><button class="ic-b" type="button" data-mv="-1" title="Posunout výš"' + (i ? '' : ' disabled') + '>' + ic('up') + '</button><button class="ic-b" type="button" data-mv="1" title="Posunout níž"' + (i < items.length - 1 ? '' : ' disabled') + '>' + ic('down') + '</button><button class="b g" type="button" data-ed>Upravit</button><button class="ic-b" type="button" data-del title="Smazat">' + ic('trash') + '</button></div></article>';
+        }).join('') + '</div><h3 style="margin:34px 0 6px">Původní témata</h3><p class="mut" style="margin-bottom:14px">Texty a fotky těchto témat upravíte v části <a href="visual.html">Upravit web</a>. Tady je můžete skrýt.</p><div class="card" style="padding:8px 20px">' +
+        TP_BUILT.map(function (b) { return '<label class="sw full" style="padding:10px 0"><input type="checkbox" data-h="' + b[0] + '"' + (hidden.indexOf(b[0]) < 0 ? ' checked' : '') + '><i></i><span><b>' + b[1] + '</b></span></label>'; }).join('') + '</div>';
+      $('#tpadd').onclick = function () { edit(-1); };
+      $$('[data-h]', main).forEach(function (c) { c.onchange = function () { hidden = hidden.filter(function (x) { return x !== c.dataset.h; }); if (!c.checked) hidden.push(c.dataset.h); store(c.checked ? 'Téma bude zase na webu' : 'Téma je skryté'); }; });
+      $$('.tm-r', main).forEach(function (el) { var i = +el.dataset.i;
+        $('[data-ed]', el).onclick = function () { edit(i); };
+        $('[data-del]', el).onclick = function () { if (!confirm('Smazat téma ' + items[i].name + '? Z webu zmizí.')) return; items.splice(i, 1); store('Smazáno'); };
+        $$('[data-mv]', el).forEach(function (b) { b.onclick = function () { var j = i + +b.dataset.mv; if (j < 0 || j >= items.length) return; var x = items[i]; items[i] = items[j]; items[j] = x; store('Pořadí uloženo'); }; }); });
+    }
+    function edit(i) {
+      var t = i >= 0 ? Object.assign({}, items[i]) : { id: 'tp' + Date.now().toString(36), name: '', show: true };
+      var inp = function (k, l, ph, hint) { return '<label class="fl full"><span>' + l + (hint ? ' <small>' + hint + '</small>' : '') + '</span><input name="' + k + '" value="' + esc(t[k] || '') + '" placeholder="' + esc(ph || '') + '"></label>'; };
+      var ta = function (k, l, hint, h) { return '<label class="fl full"><span>' + l + ' <small>' + hint + '</small></span><textarea name="' + k + '" style="min-height:' + h + 'px">' + esc(t[k] || '') + '</textarea></label>'; };
+      openDrawer(i >= 0 ? 'Upravit téma' : 'Nové téma', '<form class="stack tm-f" novalidate>' + inp('name', 'Název tématu', 'např. Spojení') + inp('sub', 'Podtitul', 'např. Zážitkový seminář', '(nepovinné)') + ta('perex', 'Jedna věta do přehledu', '(ukáže se v seznamu témat)', 70) + ta('text', 'Text stránky', '– odstavce oddělte prázdným řádkem', 220) + ta('points', 'Co lidi čeká', '– každý bod na nový řádek, nepovinné', 110) +
+        inp('place', 'Místo', 'např. Beroun nebo Líšnice') + inp('who', 'Kdo seminář vede', 'MVDr. Helena Pokorová') + ta('quote', 'Zpětná vazba účastníka', '(nepovinné)', 90) + inp('quote_by', 'Podpis pod zpětnou vazbu', 'např. Bára') +
+        '<div class="fl full"><span>Fotka</span><div class="tm-ph-e"><span class="dz"><input type="file" accept="image/*" id="tpfile"><span class="dz-th" id="tpth"' + (t.img ? ' style="background-image:url(\'' + esc(tmImg(t.img)) + '\')"' : '') + '>' + (t.img ? '' : ic('img')) + '</span><span class="dz-t"><b id="tplb">' + (t.img ? 'Nahrát jinou fotku' : 'Vybrat nebo přetáhnout fotku') + '</b><small>JPG, PNG nebo WebP, zmenší se sama</small></span></span></div></div>' +
+        '<label class="sw full"><input type="checkbox" name="show"' + (t.show !== false ? ' checked' : '') + '><i></i><span><b>Zobrazit na webu</b></span></label><div class="dr-ft"><button class="b" type="submit">' + (i >= 0 ? 'Uložit změny' : 'Přidat téma') + '</button></div></form>', function (b) {
+          var f = $('form', b);
+          $('#tpfile', b).onchange = async function () { var file = this.files[0]; if (!file) return; if (!/^image\//.test(file.type)) return toast('Tohle není obrázek', true); $('#tplb', b).textContent = 'Nahrávám…';
+            var path = 'site/' + Date.now() + '-tema.webp', up = await sb.storage.from('media').upload(path, await tmShrink(file), { contentType: 'image/webp', cacheControl: '31536000' });
+            if (up.error) { $('#tplb', b).textContent = 'Vybrat fotku'; return toast('Nahrání se nepovedlo: ' + up.error.message, true); } t.img = media(path); $('#tpth', b).style.backgroundImage = 'url(\'' + t.img + '\')'; $('#tpth', b).innerHTML = ''; $('#tplb', b).textContent = 'Nahrát jinou fotku'; };
+          f.onsubmit = async function (e) { e.preventDefault(); ['name', 'sub', 'perex', 'text', 'points', 'place', 'who', 'quote', 'quote_by'].forEach(function (k) { t[k] = f[k].value.replace(/\r/g, '').trim(); }); t.show = f.show.checked;
+            if (!t.name) return toast('Napište název tématu', true); if (!t.text && !t.perex) return toast('Napište aspoň pár vět', true); if (!t.slug) t.slug = slugify(t.name);
+            if (items.some(function (x, k) { return k !== i && x.slug === t.slug; }) || TP_BUILT.some(function (x) { return x[0] === t.slug; })) return toast('Téma s tímto názvem už existuje', true);
+            if (i >= 0) items[i] = t; else items.push(t); closeDrawer(); await store(i >= 0 ? 'Téma uloženo – na webu do půl hodiny' : 'Téma přidáno – na webu do půl hodiny'); };
+        });
+    }
+    paint();
+  };
+
   // ---------- NEWSLETTER ----------
   V.newsletter = async function () {
     var R = await Promise.all([sb.from('newsletters').select('id,subject,preheader,status,recipients,failed,sent_at,updated_at,audience,blocks,style').order('created_at', { ascending: false }),
       sb.from('subscribers').select('source').is('unsubscribed_at', null), sb.from('settings').select('value').eq('key', 'owner_email').maybeSingle(), sb.auth.getUser()]);
-    var list = chk(R[0]), subs = chk(R[1]), counts = { all: subs.length, test: 0, web: 0, eshop: 0 }; subs.forEach(function (x) { counts[x.source] = (counts[x.source] || 0) + 1; });
+    var list = chk(R[0]), subs = chk(R[1]), counts = { all: subs.length, test: 0, web: 0, eshop: 0, klienti: 0 }; subs.forEach(function (x) { counts[x.source] = (counts[x.source] || 0) + 1; });
     var testTo = (R[2].data && R[2].data.value) || ((R[3].data || {}).user || {}).email || '';
     var sent = list.filter(function (x) { return x.status === 'sent'; }), tot = sent.reduce(function (s, x) { return s + (x.recipients || 0); }, 0);
     main.innerHTML = head('Newsletter', counts.all + ' odběratelů · ' + sent.length + ' odeslaných e-mailů · ' + tot + ' doručení celkem', '<button class="b" id="addnl">' + ic('plus') + 'Nový e-mail</button>') +
-      '<div class="kp nlk">' + [['users', 'Všichni odběratelé', counts.all], ['quiz', 'Z online testů', counts.test], ['home', 'Z formuláře na webu', counts.web], ['cart', 'Zákazníci obchodu', counts.eshop]].map(function (k) { return '<div class="card kpi"><span class="kpi-ic">' + ic(k[0]) + '</span><span>' + k[1] + '</span><b>' + k[2] + '</b></div>'; }).join('') + '</div>' +
-      '<div class="rows">' + (list.map(function (n) { var st = n.status === 'sent' ? ['ok', 'Odesláno ' + dts(n.sent_at)] : n.status === 'sending' ? ['wait', 'Odesílá se'] : ['off', 'Koncept'];
+      '<div class="kp nlk">' + [['users', 'Všichni odběratelé', counts.all], ['quiz', 'Z online testů', counts.test], ['home', 'Z formuláře na webu', counts.web], ['users', 'Moji klienti', counts.klienti]].map(function (k) { return '<div class="card kpi"><span class="kpi-ic">' + ic(k[0]) + '</span><span>' + k[1] + '</span><b>' + k[2] + '</b></div>'; }).join('') + '</div>' +
+      '<div class="rows">' + (list.map(function (n) { var st = n.status === 'sent' ? ['ok', 'Odesláno ' + dts(n.sent_at)] : n.status === 'sending' ? ['wait', 'Odesílá se po částech' + (n.recipients ? ' · zatím ' + n.recipients : '')] : ['off', 'Koncept'];
         return '<div class="rw" data-id="' + n.id + '"><span class="rw-th nl-th">' + ic('doc') + '</span><div class="rw-m"><b>' + esc(n.subject || 'Bez předmětu') + '</b><span>' + esc(n.preheader || ((n.blocks || []).length + ' bloků · upraveno ' + dts(n.updated_at))) + '</span></div><div class="rw-r">' +
           (n.status === 'sent' ? '<span class="mut" style="font-size:.84rem">' + n.recipients + ' příjemců</span>' : '') + '<span class="chip ' + st[0] + '">' + st[1] + '</span>' + ic('chev', 'chev') + '</div></div>'; }).join('') ||
         empty('doc', 'Zatím žádné e-maily. Klikněte na „Nový e-mail“ – poskládáte ho z bloků stejně jako článek na blog.')) + '</div>' +
-      '<p class="mut" style="font-size:.82rem;margin-top:18px">Odesílá se přes Resend – zdarma až 3 000 e-mailů měsíčně (100 denně). Každý e-mail obsahuje odkaz na odhlášení.</p>';
+      '<p class="mut" style="font-size:.82rem;margin-top:18px">Větší rozesílka odchází po částech, nejvýš 80 e-mailů denně, další den pokračuje sama. Každý e-mail obsahuje odkaz na odhlášení.</p>';
     var call = async function (action, body) { var t = (await sb.auth.getSession()).data.session.access_token;
       var r = await fetch(HP.url + '/functions/v1/newsletter-send', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t, apikey: HP.key }, body: JSON.stringify(Object.assign({ action: action }, body)) });
       return r.json().catch(function () { return {}; }); };

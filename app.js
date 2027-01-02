@@ -110,3 +110,6 @@
     });
   });
 })();
+
+/* 2. 1. 2027: „V sedle“ – šířka fotky podle jejího poměru stran, aby se neořezávaly hlavy */
+(function () { document.querySelectorAll('.ab-rg img').forEach(function (i) { var s = function () { if (i.naturalWidth) { i.parentNode.style.setProperty('--r', (i.naturalWidth / i.naturalHeight).toFixed(3)); } }; i.addEventListener('load', s); if (i.complete) s(); }); })();

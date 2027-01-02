@@ -328,7 +328,7 @@ window.HPeditor = (function () {
       var C = extra.counts || {}, sentInfo = post.status === 'sent';
       h = (sentInfo ? '<div class="pv"><span>✓ Odesláno ' + new Date(post.sent_at).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · <b>' + (post.recipients || 0) + '</b> příjemců' + (post.failed ? ' · ' + post.failed + ' se nepodařilo' : '') + '</span></div>' : '') +
         '<h4>E-mail</h4><label class="opt"><span>Náhledový text <small class="mut">– zobrazí se ve schránce vedle předmětu</small></span><textarea data-d="preheader" style="min-height:70px" placeholder="Např. Nové termíny seminářů a jarní tipy">' + esc(post.preheader || '') + '</textarea></label>' +
-        '<div class="opt"><span>Komu poslat</span><div class="chips" data-o="audience">' + [['all', 'Všem'], ['test', 'Z online testu'], ['web', 'Z webu'], ['eshop', 'Zákazníkům']].map(function (a) { return '<button type="button" data-v="' + a[0] + '"' + ((post.audience || 'all') === a[0] ? ' class="on"' : '') + '>' + a[1] + ' · ' + (C[a[0]] || 0) + '</button>'; }).join('') + '</div></div>' +
+        '<div class="opt"><span>Komu poslat</span><div class="chips" data-o="audience">' + [['all', 'Všem'], ['test', 'Z online testu'], ['web', 'Z webu'], ['eshop', 'Zákazníkům'], ['klienti', 'Mým klientům']].map(function (a) { return '<button type="button" data-v="' + a[0] + '"' + ((post.audience || 'all') === a[0] ? ' class="on"' : '') + '>' + a[1] + ' · ' + (C[a[0]] || 0) + '</button>'; }).join('') + '</div></div>' +
         '<h4 style="margin-top:8px">Vzhled</h4>' + chips(['font', 'Písmo textu'], [['serif', 'Patkové'], ['sans', 'Bezpatkové']], style.font) + swatches('accent', 'Barva odkazů a citátů', PAL, style.accent) +
         '<h4 style="margin-top:8px">Zkušební e-mail</h4><div class="ed-in"><input id="nltest" type="email" value="' + esc(extra.testTo || '') + '"><button type="button" class="b g" data-a="nltest">Poslat</button></div>' +
         '<p class="mut" style="margin:0;font-size:.8rem">Než pošlete všem, pošlete si zkoušku a podívejte se, jak e-mail vypadá ve schránce.</p>' +
@@ -683,10 +683,10 @@ window.HPeditor = (function () {
     if (!(await saveNL())) return;
     var n = (extra.counts || {})[post.audience || 'all'] || 0;
     if (!n) return toast('V této skupině nejsou žádní odběratelé', true);
-    if (!confirm('Odeslat e-mail „' + post.subject + '“ ' + n + ' odběratelům?\n\nOdeslání nejde vrátit.')) return;
+    if (!confirm('Odeslat e-mail „' + post.subject + '“ ' + n + ' odběratelům?\n\nOdeslání nejde vrátit. Větší počet odejde po částech, nejvýš 80 denně.')) return;
     var pb = $('[data-a=pub]', el); pb.disabled = true; pb.textContent = 'Odesílám…';
     var r = await extra.call('send', { id: post.id });
-    if (r.ok) { post.status = 'sent'; post.recipients = r.sent; post.failed = r.failed; post.sent_at = new Date().toISOString(); status(); panel('doc'); toast('Odesláno ' + r.sent + ' odběratelům' + (r.failed ? ', ' + r.failed + ' se nepodařilo' : '')); }
+    if (r.ok) { post.status = r.left ? 'sending' : 'sent'; post.recipients = r.total || r.sent; post.failed = r.failed; post.sent_at = new Date().toISOString(); status(); panel('doc'); toast('Odesláno ' + r.sent + ' odběratelům' + (r.left ? ', zbývajících ' + r.left + ' odejde během dalších dní' : '') + (r.failed ? ', ' + r.failed + ' se nepodařilo' : '')); }
     else { pb.disabled = false; pb.textContent = 'Odeslat…'; toast({ already: 'Tento e-mail už byl odeslán', nobody: 'Nejsou žádní odběratelé', empty: 'E-mail je prázdný' }[r.error] || 'Odeslání se nepodařilo', true); }
   }
   async function saveEvent(publish, title) {
